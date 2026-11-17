@@ -1,0 +1,12 @@
+# Dados da GEVACZ: contêm nome/matrícula de agentes e endereços. Nunca versionar.
+data/
+.venv/
+__pycache__/
+.pytest_cache/
+mlflow.db
+mlartifacts/
+mlruns/
+.DS_Store
+.claude/
+CLAUDE.local.md
+infra/.env
