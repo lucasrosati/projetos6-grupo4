@@ -1,0 +1,17 @@
+base,alvo,metrica,dif_media,dif_dp,vitorias,empates,janelas,p_sinais
+logistica|completo,logistica|sem_vizinhanca,acerto_300,-0.0007692307692307827,0.008623164985025755,5,1,13,0.80615234375
+logistica|completo,logistica|sem_vizinhanca,auc,-0.0005206133370137661,0.0011986252605761922,5,0,13,0.8665771484375
+logistica|completo,logistica|sem_vizinhanca_edl,acerto_300,-1.2810265668751807e-17,0.007328281087929396,8,0,13,0.29052734375
+logistica|completo,logistica|sem_vizinhanca_edl,auc,-0.0005240257655822008,0.0013351997054521696,5,0,13,0.8665771484375
+logistica|completo,logistica|sem_vizinhanca_edl_operacao,acerto_300,-0.0005128205128205246,0.008907565848464409,6,2,13,0.5
+logistica|completo,logistica|sem_vizinhanca_edl_operacao,auc,-0.0006282644041087915,0.0016592571765965162,6,0,13,0.70947265625
+logistica|completo,logistica|sem_vizinhanca_edl_operacao_espaco,acerto_300,-0.0010256410256410152,0.007623624998624869,5,2,13,0.7255859375
+logistica|completo,logistica|sem_vizinhanca_edl_operacao_espaco,auc,-0.0005893168678890234,0.0019374897888116986,6,0,13,0.70947265625
+floresta|completo,floresta|sem_vizinhanca,acerto_300,-0.003589743589743587,0.006591456094619271,2,3,13,0.9892578125
+floresta|completo,floresta|sem_vizinhanca,auc,-0.000766511584654094,0.0011505333693579652,4,0,13,0.953857421875
+floresta|completo,floresta|sem_vizinhanca_edl,acerto_300,-0.004358974358974361,0.008431051006999143,4,2,13,0.88671875
+floresta|completo,floresta|sem_vizinhanca_edl,auc,-0.0015123096939674457,0.0017240645429934993,3,0,13,0.98876953125
+floresta|completo,floresta|sem_vizinhanca_edl_operacao,acerto_300,-0.00487179487179489,0.005711486901068997,1,3,13,0.9990234375
+floresta|completo,floresta|sem_vizinhanca_edl_operacao,auc,-0.0013933422464777168,0.0016487180332149325,3,0,13,0.98876953125
+floresta|completo,floresta|sem_vizinhanca_edl_operacao_espaco,acerto_300,-0.0035897435897435915,0.010404907893014164,4,0,13,0.953857421875
+floresta|completo,floresta|sem_vizinhanca_edl_operacao_espaco,auc,-0.002002615680074136,0.0020302563207225664,1,0,13,0.9998779296875
