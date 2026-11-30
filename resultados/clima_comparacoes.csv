@@ -1,0 +1,5 @@
+base,alvo,metrica,dif_media,dif_dp,vitorias,empates,janelas,p_sinais
+logistica|completo,logistica|completo+clima,acerto_300,-0.0007692307692307742,0.00199714896505094,0,11,13,1.0
+logistica|completo,logistica|completo+clima,auc,-2.4900670840309293e-05,0.00010271210961927319,8,0,13,0.29052734375
+floresta|completo,floresta|completo+clima,acerto_300,-0.0007692307692307571,0.010106272910264821,4,3,13,0.828125
+floresta|completo,floresta|completo+clima,auc,8.354740731016001e-05,0.0014980737789686803,8,0,13,0.29052734375

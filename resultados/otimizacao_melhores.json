@@ -1,0 +1,38 @@
+{
+  "logistica": {
+    "params": {
+      "C": 0.0010286911464514252
+    },
+    "acerto_300_internas": 0.5125,
+    "padrao_acerto_300_internas_recalc": 0.5091666666666667,
+    "padrao_acerto_300_externas": 0.5206666666666667,
+    "otimizado_acerto_300_internas_recalc": 0.5125,
+    "otimizado_acerto_300_externas": 0.5266666666666666
+  },
+  "floresta": {
+    "params": {
+      "min_samples_leaf": 30,
+      "max_features": "sqrt",
+      "max_depth": 8
+    },
+    "acerto_300_internas": 0.5108333333333333,
+    "padrao_acerto_300_internas_recalc": 0.51,
+    "padrao_acerto_300_externas": 0.5293333333333334,
+    "otimizado_acerto_300_internas_recalc": 0.5108333333333333,
+    "otimizado_acerto_300_externas": 0.5293333333333333
+  },
+  "gradient_boosting": {
+    "params": {
+      "learning_rate": 0.18173786143421408,
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 28,
+      "l2_regularization": 0.1610728791384261,
+      "max_iter": 400
+    },
+    "acerto_300_internas": 0.5183333333333333,
+    "padrao_acerto_300_internas_recalc": 0.49416666666666664,
+    "padrao_acerto_300_externas": 0.5226666666666666,
+    "otimizado_acerto_300_internas_recalc": 0.5183333333333333,
+    "otimizado_acerto_300_externas": 0.5199999999999999
+  }
+}
