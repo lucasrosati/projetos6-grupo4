@@ -1,0 +1,13 @@
+base,alvo,metrica,dif_media,dif_dp,vitorias,empates,janelas,p_sinais,janelas_usadas
+logistica|padrao,logistica|otimizado,acerto_300,0.005999999999999972,0.007601169500660876,4,0,5,0.1875,externas
+logistica|padrao,logistica|otimizado,auc,-0.0002484981401017272,0.0006431271050378993,1,0,5,0.96875,externas
+floresta|padrao,floresta|otimizado,acerto_300,-1.1102230246251566e-17,0.011055415967851367,3,0,5,0.5,externas
+floresta|padrao,floresta|otimizado,auc,-0.00030196606901877754,0.0014826495453540138,1,0,5,0.96875,externas
+gradient_boosting|padrao,gradient_boosting|otimizado,acerto_300,-0.002666666666666662,0.0129957257930786,2,0,5,0.8125,externas
+gradient_boosting|padrao,gradient_boosting|otimizado,auc,-0.00043136069089511064,0.0030387147226112934,1,0,5,0.96875,externas
+logistica|padrao,logistica|otimizado,acerto_300,0.0030769230769230626,0.009375059354038118,9,0,13,0.1334228515625,todas_13
+logistica|padrao,logistica|otimizado,auc,-0.000303213865882672,0.0005817188855182573,4,0,13,0.953857421875,todas_13
+floresta|padrao,floresta|otimizado,acerto_300,0.0012820512820512732,0.009674179220468477,7,2,13,0.2744140625,todas_13
+floresta|padrao,floresta|otimizado,auc,0.0006741284902775752,0.0014041919105699868,9,0,13,0.1334228515625,todas_13
+gradient_boosting|padrao,gradient_boosting|otimizado,acerto_300,0.00564102564102563,0.017763081532410564,7,1,13,0.38720703125,todas_13
+gradient_boosting|padrao,gradient_boosting|otimizado,auc,0.0006700760154139887,0.002302569856907767,7,0,13,0.5,todas_13
