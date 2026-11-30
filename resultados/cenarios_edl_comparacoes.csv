@@ -1,0 +1,17 @@
+base,alvo,metrica,dif_media,dif_dp,vitorias,empates,janelas,p_sinais
+logistica|primeira_contagem,logistica|primeira_contagem+flag,acerto_300,-0.0002564102564102538,0.0025318484177091535,3,6,13,0.7734375
+logistica|primeira_contagem,logistica|primeira_contagem+flag,auc,-2.4874433480836214e-05,0.00028384959786470325,7,0,13,0.5
+logistica|primeira_contagem,logistica|inicio_programa,acerto_300,-0.00025641025641025804,0.006449452813645626,4,6,13,0.5
+logistica|primeira_contagem,logistica|inicio_programa,auc,-0.0001013394075983007,0.0006690903458656385,6,0,13,0.70947265625
+logistica|primeira_contagem,logistica|mediana_conhecida,acerto_300,0.0007692307692307699,0.00474416720901808,5,5,13,0.36328125
+logistica|primeira_contagem,logistica|mediana_conhecida,auc,-0.00022901682991036335,0.0012487982182410743,7,0,13,0.5
+logistica|primeira_contagem,logistica|sem_data_inativa,acerto_300,0.0007692307692307699,0.00474416720901808,5,5,13,0.36328125
+logistica|primeira_contagem,logistica|sem_data_inativa,auc,-0.00022901682991036335,0.0012487982182410743,7,0,13,0.5
+floresta|primeira_contagem,floresta|primeira_contagem+flag,acerto_300,-0.0015384615384615526,0.01102315615012198,4,2,13,0.88671875
+floresta|primeira_contagem,floresta|primeira_contagem+flag,auc,-0.00017214114474845427,0.000871136387093933,5,0,13,0.8665771484375
+floresta|primeira_contagem,floresta|inicio_programa,acerto_300,0.0007692307692307571,0.006258896801656786,5,3,13,0.623046875
+floresta|primeira_contagem,floresta|inicio_programa,auc,-0.00030911015554025724,0.0011221270362938916,5,0,13,0.8665771484375
+floresta|primeira_contagem,floresta|mediana_conhecida,acerto_300,0.0010256410256410152,0.0059914468951528035,6,3,13,0.376953125
+floresta|primeira_contagem,floresta|mediana_conhecida,auc,-0.00015651004241679943,0.0010856854249147753,6,0,13,0.70947265625
+floresta|primeira_contagem,floresta|sem_data_inativa,acerto_300,0.0010256410256410152,0.0059914468951528035,6,3,13,0.376953125
+floresta|primeira_contagem,floresta|sem_data_inativa,auc,-0.00015651004241679943,0.0010856854249147753,6,0,13,0.70947265625
