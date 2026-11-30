@@ -1,0 +1,6 @@
+{
+  "profundidade": 3,
+  "fidelidade_r2": 0.9009187418779534,
+  "linhas": 101632,
+  "regras": "|--- média 4 ciclos <= 0.58\n|   |--- média 4 ciclos <= 0.39\n|   |   |--- média 4 ciclos <= 0.29\n|   |   |   |--- value: [0.07]\n|   |   |--- média 4 ciclos >  0.29\n|   |   |   |--- value: [0.13]\n|   |--- média 4 ciclos >  0.39\n|   |   |--- média 4 ciclos <= 0.48\n|   |   |   |--- value: [0.18]\n|   |   |--- média 4 ciclos >  0.48\n|   |   |   |--- value: [0.24]\n|--- média 4 ciclos >  0.58\n|   |--- máximo 4 ciclos <= 0.94\n|   |   |--- média 4 ciclos <= 0.70\n|   |   |   |--- value: [0.31]\n|   |   |--- média 4 ciclos >  0.70\n|   |   |   |--- value: [0.40]\n|   |--- máximo 4 ciclos >  0.94\n|   |   |--- média 4 ciclos <= 0.83\n|   |   |   |--- value: [0.46]\n|   |   |--- média 4 ciclos >  0.83\n|   |   |   |--- value: [0.58]\n"
+}
