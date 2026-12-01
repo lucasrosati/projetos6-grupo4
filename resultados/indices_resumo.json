@@ -1,0 +1,76 @@
+{
+ "confere_gevacz":{
+  "2024":{
+   "celulas_planilha":1465,
+   "celulas":1173,
+   "areas_sem_par":[
+    "ALTO JOSE BONIFACIO",
+    "COHAB I",
+    "COHAB II",
+    "COHAB III",
+    "COHAB IV",
+    "CORREGO DA JENIPAPO",
+    "IBURA I",
+    "IBURA II",
+    "IBURA III",
+    "MORRO DA CONCEICAO",
+    "POCO",
+    "RECIFE",
+    "VARZEA BAIXO",
+    "VARZEA BARREIRAS",
+    "VARZEA BRASILIT",
+    "VARZEA CDU",
+    "VARZEA UR-7"
+   ],
+   "ido_igual":0.9275362319,
+   "imo_igual":0.7595907928
+  },
+  "2025":{
+   "celulas_planilha":1572,
+   "celulas":1252,
+   "areas_sem_par":[
+    "ALTO JOSE BONIFACIO",
+    "COHAB I",
+    "COHAB II",
+    "COHAB III",
+    "COHAB IV",
+    "CORREGO DA JENIPAPO",
+    "IBURA I",
+    "IBURA II",
+    "IBURA III",
+    "MORRO DA CONCEICAO",
+    "POCO",
+    "RECIFE",
+    "VARZEA BAIXO",
+    "VARZEA BARREIRAS",
+    "VARZEA BRASILIT",
+    "VARZEA CDU",
+    "VARZEA UR-7"
+   ],
+   "ido_igual":0.9361022364,
+   "imo_igual":0.7635782748
+  }
+ },
+ "eta2_log_ovos_ciclo":0.0314932866,
+ "eta2_log_ovos_area":0.0458008905,
+ "ipo_cidade_min_max":[
+  96.7889908257,
+  99.7896508204
+ ],
+ "ido_cidade_min_max":[
+  153.9583512237,
+  341.3520236088
+ ],
+ "imo_cidade_min_max":[
+  149.40375,
+  340.6339924274
+ ],
+ "acima_100_por_ciclo_min_max":[
+  0.47125,
+  0.7976440892
+ ],
+ "ipo_area_ciclo_frac_100":0.7746931067,
+ "ciclos":60,
+ "eta2_log_ovos_area_ciclo":0.14473193,
+ "linhas_sem_area_por_janela_max":0
+}
