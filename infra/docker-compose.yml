@@ -1,0 +1,113 @@
+# Etapa 6: tudo sobe com um comando, a partir da raiz do repositório:
+#   docker compose -f infra/docker-compose.yml up -d --build
+# Fluxo: carga (histórico) -> treino (champion no MLflow) -> coletor publica ciclos novos em MQTT -> assinante grava
+# no Postgres -> Airflow detecta ciclo fechado, gera ranking e monitora -> API (só leitura) -> painel.
+# Portas só em 127.0.0.1. O dado (com PII) entra por volume, nunca na imagem.
+name: ovitrampas
+
+x-app: &app
+  build: {context: .., dockerfile: infra/Dockerfile.app}
+  image: ovitrampas-app:local
+  volumes: ["..:/opt/projeto:ro"]
+  environment: &env
+    DB_URL: postgresql+psycopg://ovitrampa:${POSTGRES_PASSWORD:-ovitrampa}@postgres:5432/ovitrampa
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    MQTT_HOST: mosquitto
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ovitrampa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ovitrampa}
+      POSTGRES_DB: ovitrampa
+    volumes: ["pgdata:/var/lib/postgresql/data", "./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro"]
+    ports: ["127.0.0.1:5435:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U ovitrampa"], interval: 5s, retries: 20}
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes: ["./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro", "mqttdata:/mosquitto/data"]
+    ports: ["127.0.0.1:1883:1883"]
+
+  mlflow:
+    <<: *app
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql+psycopg://ovitrampa:${POSTGRES_PASSWORD:-ovitrampa}@postgres:5432/mlflow
+      --artifacts-destination /mlartifacts --serve-artifacts --workers 1
+      --allowed-hosts mlflow:5000,localhost:5000,localhost:5001,127.0.0.1:5001
+    volumes: ["mlartifacts:/mlartifacts"]
+    ports: ["127.0.0.1:5001:5000"]
+    depends_on: {postgres: {condition: service_healthy}}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"],
+                  interval: 5s, retries: 30}
+
+  carga:
+    <<: *app
+    command: python -m pipeline.carga_inicial
+    environment: {<<: *env, ATE_T: "55"}
+    depends_on: {postgres: {condition: service_healthy}}
+    restart: "no"
+
+  treino:
+    <<: *app
+    command: python -m pipeline.treino
+    depends_on:
+      carga: {condition: service_completed_successfully}
+      mlflow: {condition: service_healthy}
+    restart: "no"
+
+  assinante:
+    <<: *app
+    command: python -m pipeline.assinante
+    depends_on:
+      mosquitto: {condition: service_started}
+      carga: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  coletor:
+    <<: *app
+    command: python -m pipeline.coletor
+    environment: {<<: *env, DE_T: "56", ATE_T: "59", POR_SEGUNDO: "300", PAUSA_CICLO_S: "90"}
+    depends_on:
+      assinante: {condition: service_started}
+      treino: {condition: service_completed_successfully}
+    restart: "no"
+
+  airflow:
+    build: {context: .., dockerfile: infra/Dockerfile.airflow}
+    image: ovitrampas-airflow:local
+    command: standalone
+    environment:
+      <<: *env
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://ovitrampa:${POSTGRES_PASSWORD:-ovitrampa}@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"  # demonstração local, porta só em 127.0.0.1
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
+      PYTHONDONTWRITEBYTECODE: "1"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    volumes: ["../dags:/opt/airflow/dags:ro", "..:/opt/projeto:ro"]
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {carga: {condition: service_completed_successfully}}
+    restart: unless-stopped
+
+  painel:
+    <<: *app
+    command: streamlit run painel/app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    environment: {<<: *env, API_URL: "http://api:8000"}
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes: {pgdata: {}, mqttdata: {}, mlartifacts: {}}
