@@ -1,0 +1,28 @@
+{
+  "data": "09/11/2026",
+  "base": {
+    "leituras": "143.372",
+    "ovitrampas": "2.869",
+    "ciclos": 60,
+    "latencia": 15,
+    "n_features": 18
+  },
+  "modelos": {
+    "arvore": "0,502",
+    "floresta": "0,521",
+    "gradient_boosting": "0,515",
+    "logistica": "0,518",
+    "persistencia": "0,473"
+  },
+  "pe": {
+    "floresta20": "0,615",
+    "persist20": "0,508"
+  },
+  "clima": {
+    "frase": "mudou o acerto nas 300 em 0,08 ponto ou menos, dentro do ruído"
+  },
+  "optuna": {
+    "frase": "deu à logística +0,6 ponto nas janelas que não viu e nada aos outros dois modelos",
+    "status": "feito nesta semana: validação aninhada (escolhe em 26 a 38, confere em 40 a 48), tentativas registradas no MLflow; ganho dentro da variação entre janelas."
+  }
+}
