@@ -1,0 +1,9 @@
+# O contexto do build só precisa de pyproject.toml e uv.lock; dado e artefatos nunca entram na imagem.
+data
+.venv
+mlruns
+mlflow.db
+resultados
+relatorios
+**/__pycache__
+.pytest_cache

@@ -1,0 +1,10 @@
+# Airflow 3.3.1 (Python 3.14) com o ambiente do projeto em /opt/app, separado do ambiente do Airflow:
+# as tarefas chamam /opt/app/bin/python, então as versões do Airflow e do projeto não brigam.
+FROM apache/airflow:3.3.1-python3.14
+COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /usr/local/bin/uv
+USER root
+RUN mkdir -p /opt/app /tmp/proj && chown -R airflow:0 /opt/app /tmp/proj
+USER airflow
+COPY --chown=airflow:0 pyproject.toml uv.lock /tmp/proj/
+RUN cd /tmp/proj && UV_PROJECT_ENVIRONMENT=/opt/app uv sync --frozen --no-dev --no-install-project \
+      --python /usr/local/bin/python && rm -rf /home/airflow/.cache/uv
