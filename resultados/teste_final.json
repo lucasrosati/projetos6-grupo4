@@ -1,0 +1,102 @@
+{
+  "data": "2026-11-16",
+  "producao": "floresta",
+  "ciclos_t": [
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57
+  ],
+  "n_treino": 101632,
+  "n_teste": 16938,
+  "c_optuna": 0.0010286911464514252,
+  "armadilhas_teste_sem_historico": 282,
+  "modelos": {
+    "arvore": {
+      "acerto_300": 0.5129166666666667,
+      "acerto_300_dp": 0.028532215153880044,
+      "acerto_100": 0.5762499999999999,
+      "auc": 0.7238273441683716,
+      "auc_treino": 0.7355778311032513,
+      "dif_persistencia_300": 0.02708333333333334,
+      "vence_persistencia_300": 6,
+      "ciclos": 8
+    },
+    "floresta": {
+      "acerto_300": 0.5279166666666666,
+      "acerto_300_dp": 0.03651212018816382,
+      "acerto_100": 0.615,
+      "auc": 0.728404900512824,
+      "auc_treino": 0.7992257934178105,
+      "dif_persistencia_300": 0.04208333333333334,
+      "vence_persistencia_300": 7,
+      "ciclos": 8
+    },
+    "gradient_boosting": {
+      "acerto_300": 0.52875,
+      "acerto_300_dp": 0.04189698250300544,
+      "acerto_100": 0.5962500000000001,
+      "auc": 0.7307249127447404,
+      "auc_treino": 0.7694769317571359,
+      "dif_persistencia_300": 0.04291666666666666,
+      "vence_persistencia_300": 6,
+      "ciclos": 8
+    },
+    "logistica": {
+      "acerto_300": 0.5204166666666666,
+      "acerto_300_dp": 0.03325884534452142,
+      "acerto_100": 0.6037499999999999,
+      "auc": 0.7278902877347752,
+      "auc_treino": 0.7316344310283072,
+      "dif_persistencia_300": 0.034583333333333355,
+      "vence_persistencia_300": 7,
+      "ciclos": 8
+    },
+    "logistica_c_optuna": {
+      "acerto_300": 0.5204166666666667,
+      "acerto_300_dp": 0.030207614933986417,
+      "acerto_100": 0.60625,
+      "auc": 0.7276526788309915,
+      "auc_treino": 0.7313754270763356,
+      "dif_persistencia_300": 0.03458333333333334,
+      "vence_persistencia_300": 6,
+      "ciclos": 8
+    },
+    "persistencia": {
+      "acerto_300": 0.48583333333333334,
+      "acerto_300_dp": 0.023007935139101005,
+      "acerto_100": 0.56125,
+      "auc": 0.6817919807645079,
+      "auc_treino": 0.6828068011460554,
+      "dif_persistencia_300": 0.0,
+      "vence_persistencia_300": 0,
+      "ciclos": 8
+    }
+  },
+  "pe": {
+    "edl_atual": {
+      "acerto_pe_20": 0.20625,
+      "acerto_pe_50": 0.20500000000000002,
+      "auc_pe": 0.4632049095635116
+    },
+    "floresta": {
+      "acerto_pe_20": 0.5625,
+      "acerto_pe_50": 0.455,
+      "auc_pe": 0.7343140609818781
+    },
+    "logistica": {
+      "acerto_pe_20": 0.54375,
+      "acerto_pe_50": 0.4525,
+      "auc_pe": 0.7307905640007077
+    },
+    "persistencia": {
+      "acerto_pe_20": 0.50625,
+      "acerto_pe_50": 0.4225,
+      "auc_pe": 0.6850404562929586
+    }
+  }
+}
