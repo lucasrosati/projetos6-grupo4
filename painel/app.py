@@ -32,6 +32,7 @@ t = c1.selectbox("Ciclo da previsão", list(rotulo)[::-1], format_func=rotulo.ge
 n = c2.slider("Capacidade de campo (armadilhas na lista)", 50, 600, 300, 50)
 
 rk = pd.DataFrame(get(f"/ranking/{t}", n=n))
+bairros = pd.DataFrame(get(f"/ranking/{t}/bairros", n=n))
 pe = pd.DataFrame(get(f"/pe/{t}", n=50))
 s = get("/saude")
 m1, m2, m3 = st.columns(3)
@@ -41,8 +42,15 @@ m3.metric("Modelo", rk["modelo_versao"].iloc[0] if not rk.empty else "-")
 
 esq, dir_ = st.columns([3, 2])
 with esq:
-    st.subheader(f"As {n} armadilhas de maior risco")
-    st.map(rk.dropna(subset=["lat", "lon"]), latitude="lat", longitude="lon", size=40, color="#B55510")
+    st.subheader(f"As {n} armadilhas de maior risco, por bairro")
+    if not bairros.empty:
+        mapa = bairros.dropna(subset=["lat", "lon"]).assign(raio=lambda d: 120 * d["na_lista"] ** 0.5)
+        st.map(mapa, latitude="lat", longitude="lon", size="raio", color="#B55510")
+        st.caption("Cada círculo é um bairro, no centro de todas as armadilhas dele; o tamanho cresce com quantas estão "
+                   "na lista. Bairros com menos de 5 armadilhas georreferenciadas ficam só na tabela.")
+        st.dataframe(bairros[["bairro_oficial", "ds", "na_lista", "armadilhas", "pct_do_bairro"]], hide_index=True,
+                     height=240, column_config={"bairro_oficial": "bairro", "na_lista": "na lista",
+                                                "armadilhas": "armadilhas no bairro", "pct_do_bairro": "% do bairro"})
 with dir_:
     st.subheader("Lista")
     st.dataframe(rk[["posicao", "id", "ds", "bairro_oficial", "escore"]], hide_index=True, height=420)

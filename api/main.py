@@ -12,9 +12,12 @@ app = FastAPI(title="Ovitrampas Recife · Grupo 4", version="0.1")
 ENG = engine()
 
 
-def consulta(sql, **params):
-    df = pd.read_sql(text(sql), ENG, params=params)
+def _registros(df):
     return df.astype(object).where(df.notna(), None).to_dict(orient="records")
+
+
+def consulta(sql, **params):
+    return _registros(pd.read_sql(text(sql), ENG, params=params))
 
 
 @app.get("/saude")
@@ -29,14 +32,45 @@ def ciclos():
                     "LEFT JOIN ranking r ON r.t = f.t GROUP BY f.t, f.ano, f.ciclo, f.fechado_em ORDER BY f.t")
 
 
+MIN_MAPA = 5  # bairro com menos armadilhas georreferenciadas: o centro delas aponta para poucas casas
+SEM_BAIRRO = "(sem bairro)"
+
+
+def por_bairro(lista, ovt, minimo=MIN_MAPA):
+    """Armadilhas da lista por bairro. O ponto é o centro de TODAS as armadilhas do bairro, não das listadas,
+    para o mapa não revelar onde fica cada armadilha (as armadilhas ficam em residências)."""
+    ovt = ovt.assign(bairro_oficial=ovt["bairro_oficial"].fillna(SEM_BAIRRO))
+    lista = lista.assign(bairro_oficial=lista["bairro_oficial"].fillna(SEM_BAIRRO))
+    total = ovt.groupby("bairro_oficial").agg(ds=("ds", lambda s: ", ".join(sorted(s.dropna().unique()))),
+                                              armadilhas=("id", "size"))
+    geo = ovt[ovt["coord_ok"].fillna(False).astype(bool)].groupby("bairro_oficial").agg(
+        lat=("lat", "mean"), lon=("lon", "mean"), georref=("id", "size"))
+    b = lista.groupby("bairro_oficial").size().rename("na_lista").to_frame().join(total).join(geo)
+    esconde = (b["georref"].fillna(0) < minimo) | (b.index == SEM_BAIRRO)
+    b[["lat", "lon"]] = b[["lat", "lon"]].astype(float).mask(esconde)
+    b["pct_do_bairro"] = (100 * b["na_lista"] / b["armadilhas"]).round(1)
+    return b.drop(columns="georref").reset_index().sort_values(["na_lista", "bairro_oficial"], ascending=[False, True])
+
+
+def _lista(t, n):
+    df = pd.read_sql(text("SELECT r.posicao, r.id, o.ds, o.bairro_oficial, r.escore, r.modelo_versao FROM ranking r "
+                          "JOIN ovitrampa o USING (id) WHERE r.t = :t AND r.posicao <= :n ORDER BY r.posicao"),
+                     ENG, params={"t": t, "n": n})
+    if df.empty:
+        raise HTTPException(404, f"sem ranking para o ciclo t={t}")
+    return df
+
+
 @app.get("/ranking/{t}")
 def ranking(t: int, n: int = Query(300, ge=1, le=3000)):
-    rows = consulta("SELECT r.posicao, r.id, o.ds, o.bairro_oficial, o.lat, o.lon, r.escore, r.modelo_versao "
-                    "FROM ranking r JOIN ovitrampa o USING (id) WHERE r.t = :t AND r.posicao <= :n ORDER BY r.posicao",
-                    t=t, n=n)
-    if not rows:
-        raise HTTPException(404, f"sem ranking para o ciclo t={t}")
-    return rows
+    # sem coordenadas: a armadilha fica numa residência; o mapa usa /ranking/{t}/bairros
+    return _registros(_lista(t, n))
+
+
+@app.get("/ranking/{t}/bairros")
+def ranking_bairros(t: int, n: int = Query(300, ge=1, le=3000)):
+    ovt = pd.read_sql(text("SELECT id, ds, bairro_oficial, lat, lon, coord_ok FROM ovitrampa"), ENG)
+    return _registros(por_bairro(_lista(t, n), ovt))
 
 
 @app.get("/pe/{t}")
