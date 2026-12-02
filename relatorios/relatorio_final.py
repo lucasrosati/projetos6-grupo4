@@ -1,6 +1,6 @@
 """Gera relatorios/relatorio_final_grupo4.pdf: o relatório escrito da entrega final.
 
-Números lidos de resultados/, de data/processed/ (relatorio_etl.json e bootstrap_ficha.json) e das saídas salvas em
+Números lidos de resultados/ (inclusive a conferência do Compose de 01/12), de data/processed/ (relatorio_etl.json e bootstrap_ficha.json) e das saídas salvas em
 notebooks/eda_preparacao.ipynb; os gráficos da EDA saem do próprio notebook. A tabela de testes é conferida contra
 o pytest --collect-only: teste novo sem descrição aqui faz o script falhar. Não roda o teste final.
 Uso: uv run python relatorios/relatorio_final.py
@@ -131,6 +131,8 @@ def montar():
     tm, pe_tf = tf["modelos"], tf["pe"]
     arv = json.loads((RES / "arvore_explicativa.json").read_text())
     demo = json.loads((RES / "pipeline_demo.json").read_text())
+    c01 = json.loads((RES / "conferencia_compose_2026-12-01.json").read_text())
+    assert c01["monitoramento_igual_16_11"] and c01["api"]["ranking_sem_coordenada"]
     ind = json.loads((RES / "indices_resumo.json").read_text())
     ind_jan = pd.read_csv(RES / "indices_janelas.csv")
     regra = pd.read_csv(RES / "regra_simples_janelas.csv")
@@ -154,6 +156,8 @@ def montar():
     # ---------------------------------------------------------------- capa e resumo
     st += [P("Priorização de ovitrampas no Recife", "titulo"),
            P("Relatório final · Grupo 4 · Projetos 6 · CESAR School · dezembro de 2026", "sub"),
+           P("Equipe: Gustavo Carneiro, Ícaro Sampaio, Kaique Alves, Letícia Lopes, Lucas Rosati, Maria Fernanda "
+             "Ordonho e Vinícius Beltrão", "sub"),
            P("Resumo", "h1"),
            P(f"A vigilância ambiental do Recife (GEVACZ) mantém cerca de {mil(rel['ovitrampas_cadastro_2026'])} "
              "ovitrampas, armadilhas que contam os ovos de <i>Aedes aegypti</i> a cada ciclo de 15 dias. A equipe de "
@@ -566,7 +570,8 @@ def janela(df, k):
                ["Banco", "PostgreSQL 16", "Leituras, cadastro, rankings e monitoramento; também guarda o MLflow e o "
                 "Airflow"],
                ["Orquestração", "Airflow 3", "DAG ovitrampa_ciclo: detecta ciclo fechado, gera o ranking das "
-                "armadilhas e dos PEs, mede o acerto quando o rótulo chega. DAG ovitrampa_treino: treina e registra"],
+                "armadilhas e dos PEs, mede o acerto quando o rótulo chega. DAG ovitrampa_treino: treina e registra. DAG "
+                "ovitrampa_etl, disparada à mão: refaz as tabelas limpas e o bootstrap a partir das planilhas brutas"],
                ["Modelos", "MLflow 3", "Registro do modelo; a versão em produção leva o alias champion"],
                ["API", "FastAPI", "Só leitura, serve o painel"],
                ["Painel", "Streamlit", "Lista, mapa por bairro, PEs, monitoramento e leituras chegando"],
@@ -575,7 +580,8 @@ def janela(df, k):
            P("<b>Dado pessoal.</b> As planilhas da GEVACZ têm nome e matrícula de agentes e endereço dos imóveis. "
              "Nada disso sai do volume local: o payload MQTT não leva esses campos, a API não devolve coordenada de "
              "armadilha nem nome de PE, e o mapa do painel agrega por bairro, no centro de todas as armadilhas dele; "
-             "bairro com menos de cinco armadilhas georreferenciadas fica só na tabela. O repositório não contém "
+             "bairro com menos de cinco armadilhas georreferenciadas fica só na tabela. No Airflow, só a pasta "
+             "data/processed aceita escrita; as planilhas brutas e o código ficam só leitura. O repositório não contém "
              "dados.")]
     st += [PageBreak(), diagrama(), PageBreak()]
 
@@ -596,6 +602,26 @@ def janela(df, k):
                       ("tela_painel_monitoramento.png", "Figura 15. Painel: acerto de cada ranking quando o rótulo "
                        "chega e leituras chegando pelo MQTT (F e E são coletas não realizadas).")]:
         st += [fig(figura(FIG / nome, 15), leg)]
+
+    etl, api = c01["etl"], c01["api"]
+    ts = sorted(map(int, c01["rankings_por_t"]))
+    dmax = max(v for d in etl["diferenca_maxima"].values() for v in d.values())
+    st += [P("7.2 Conferência de 01/12", "h2"),
+           P(f"Em 01/12/2026 subimos o Compose de novo, já com o mapa por bairro e a DAG ovitrampa_etl. A carga gravou "
+             f"{mil(c01['leituras_por_origem']['carga'])} leituras, o coletor publicou "
+             f"{mil(c01['leituras_por_origem']['mqtt'])} pelo MQTT, a DAG gerou os rankings dos ciclos {ts[0]} a "
+             f"{ts[-1]} com <font face='Courier'>{c01['modelo']}</font> e o monitoramento repetiu exatamente os "
+             "acertos de 16/11."),
+           P(f"Disparada à mão, a ovitrampa_etl refez as tabelas a partir das planilhas brutas: {len(etl['identicos'])} "
+             f"dos {etl['arquivos']} arquivos saíram idênticos byte a byte aos originais; no restante, só "
+             + ", ".join(f"<font face='Courier'>{c}</font> em {a}" for a, d in etl["diferenca_maxima"].items() for c in d)
+             + f" difere, em no máximo {f'{dmax:.1e}'.replace('.', ',')}, arredondamento entre o Linux do container e o "
+             "macOS. Contra o PostgreSQL, a rota do ranking não devolve coordenada, e a rota por bairro agrupou as "
+             f"{api['armadilhas_somadas']} armadilhas do ciclo {ts[-1]} em {api['bairros']} bairros, "
+             f"{api['bairros_no_mapa']} deles no mapa; " + " e ".join(api["fora_do_mapa"])
+             + " ficam só na tabela."),
+           fig(figura(FIG / "tela_painel_bairros.png", 15), f"Figura 16. Painel com o mapa por bairro, ciclo {ts[-1]}, "
+               f"{c01['modelo']} (01/12/2026). Cada círculo é um bairro, no centro de todas as armadilhas dele.")]
 
     # ---------------------------------------------------------------- 8. testes
     linhas_t = []
@@ -641,16 +667,16 @@ def janela(df, k):
                   "não pode devolver a posição de uma armadilha."]),
            P("8.4 O que o CI não cobre", "h2"),
            P("O CI não sobe o Docker Compose nem roda as DAGs do Airflow; o pipeline completo foi conferido à mão em "
-             "16/11. As consultas SQL da API não rodam contra um PostgreSQL no CI, e o ETL não roda sobre a base real "
-             "(ela não está no repositório). Um teste automático do Compose está entre os próximos passos.")]
+             "16/11 e em 01/12 (seção 7.2), quando as consultas da API também rodaram contra o PostgreSQL. No CI elas "
+             "não rodam contra um banco, e o ETL não roda sobre a base real (ela não está no repositório). Um teste automático do Compose está entre os próximos passos.")]
 
     # ---------------------------------------------------------------- 9. requisitos
     st += [CondPageBreak(10 * cm), P("9. Requisitos da disciplina", "h1"),
            tabela(["Requisito", "Onde está"], [
                ["Bootstrap dataset, coletor simulado, MQTT e persistência", "etl/bootstrap.py; pipeline/coletor.py, "
                 "assinante.py; PostgreSQL (seção 7)"],
-               ["Pipeline em Airflow e notebook de EDA e preparação", "DAGs ovitrampa_ciclo e ovitrampa_treino; "
-                "notebooks/eda_preparacao.ipynb (seção 2). O ETL roda fora do Airflow"],
+               ["Pipeline em Airflow e notebook de EDA e preparação", "DAGs ovitrampa_ciclo, ovitrampa_treino e "
+                "ovitrampa_etl; notebooks/eda_preparacao.ipynb (seção 2)"],
                ["Baseline com MLflow", "Regressão logística, registrada no MLflow (seção 4)"],
                ["Três ou mais modelos com visualizações", "Quatro modelos e a persistência; ROC, matrizes de confusão, "
                 "acerto por janela, sobreajuste (resultados/graficos)"],
@@ -676,8 +702,8 @@ def janela(df, k):
                   "<b>Um dado só.</b> Hoje o ETL e os experimentos leem CSV e a produção lê o PostgreSQL. O próximo "
                   "passo é centralizar no banco e guardar a planilha bruta num armazenamento de objetos local (MinIO), "
                   "já que ela tem dado pessoal.",
-                  "<b>Pipeline.</b> Levar o ETL para uma DAG do Airflow, monitorar a mudança da distribuição das "
-                  "variáveis por ciclo e testar o Compose no CI.",
+                  "<b>Pipeline.</b> Monitorar a mudança da distribuição das variáveis por ciclo e testar o Compose "
+                  "no CI.",
                   f"<b>Índices.</b> Parear à mão as {len(conf['2024']['areas_sem_par'])} áreas com nome diferente e "
                   "mostrar o IPO, o IDO e o IMO da área no painel, ao lado da lista."])]
 
