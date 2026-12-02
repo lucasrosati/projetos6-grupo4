@@ -38,6 +38,8 @@ services:
       --artifacts-destination /mlartifacts --serve-artifacts --workers 1
       --allowed-hosts mlflow:5000,localhost:5000,localhost:5001,127.0.0.1:5001
     volumes: ["mlartifacts:/mlartifacts"]
+    # sem o executor de jobs (avaliação de GenAI, não usada aqui): ele passa de 1 GB e derruba o MLflow numa VM de 2 GB
+    environment: {<<: *env, MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"}
     ports: ["127.0.0.1:5001:5000"]
     depends_on: {postgres: {condition: service_healthy}}
     healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"],
@@ -89,7 +91,8 @@ services:
       AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
       PYTHONDONTWRITEBYTECODE: "1"
       MLFLOW_DISABLE_AGENT_HINT: "1"
-    volumes: ["../dags:/opt/airflow/dags:ro", "..:/opt/projeto:ro"]
+    # projeto só leitura; data/processed gravável para a DAG ovitrampa_etl (o data/raw continua só leitura)
+    volumes: ["../dags:/opt/airflow/dags:ro", "..:/opt/projeto:ro", "../data/processed:/opt/projeto/data/processed"]
     ports: ["127.0.0.1:8081:8080"]
     depends_on:
       postgres: {condition: service_healthy}
