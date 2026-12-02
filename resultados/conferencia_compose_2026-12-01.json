@@ -1,0 +1,74 @@
+{
+ "data": "2026-12-01",
+ "como": "Compose no perfil colima ovitrampas; DAG ovitrampa_etl disparada à mão; números lidos do banco e da API no ar",
+ "etl": {
+  "arquivos": 7,
+  "identicos": [
+   "painel.csv",
+   "ovitrampas.csv",
+   "edl.csv",
+   "relatorio_etl.json",
+   "edl_instalacao.csv",
+   "bootstrap_ficha.json"
+  ],
+  "diferenca_maxima": {
+   "bootstrap.csv": {
+    "log_ovos_t": 8.881784197001252e-16
+   }
+  }
+ },
+ "leituras_por_origem": {
+  "carga": 141364,
+  "mqtt": 11151
+ },
+ "rankings_por_t": {
+  "54": 2201,
+  "55": 2210,
+  "56": 2188,
+  "57": 2519,
+  "58": 2464,
+  "59": 2333
+ },
+ "modelo": "ovitrampa-risco/v2",
+ "monitoramento": [
+  {
+   "t": 54,
+   "acerto_300": 0.4867,
+   "acerto_100": 0.62,
+   "auc": 0.7071,
+   "n": 2088
+  },
+  {
+   "t": 55,
+   "acerto_300": 0.4967,
+   "acerto_100": 0.58,
+   "auc": 0.7112,
+   "n": 2116
+  },
+  {
+   "t": 56,
+   "acerto_300": 0.5633,
+   "acerto_100": 0.57,
+   "auc": 0.7477,
+   "n": 2056
+  },
+  {
+   "t": 57,
+   "acerto_300": 0.5833,
+   "acerto_100": 0.66,
+   "auc": 0.7562,
+   "n": 2262
+  }
+ ],
+ "monitoramento_igual_16_11": true,
+ "api": {
+  "ranking_sem_coordenada": true,
+  "bairros": 62,
+  "bairros_no_mapa": 60,
+  "armadilhas_somadas": 300,
+  "fora_do_mapa": [
+   "PONTO DE PARADA",
+   "TORREAO"
+  ]
+ }
+}
