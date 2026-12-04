@@ -256,7 +256,10 @@ EDLs foi testado em cenários alternativos de data, e a comparação da alocaç�
 O alvo vale 1 quando a contagem da armadilha em $t+2$ fica acima do percentil 75 do ciclo, calculado sobre a cidade
 inteira. O bootstrap tem 120.686 linhas de 2.607 armadilhas, 18 variáveis e 24,3\% de positivos. A partição é
 temporal: treino nos ciclos 0 a 39 (82.933 linhas), validação de 42 a 47, teste de 50 a 57 (16.938 linhas), com
-lacunas de dois ciclos entre elas (Figura~\ref{fig:particoes}). A validação fixa serve às matrizes de confusão e à
+lacunas de dois ciclos entre elas (Figura~\ref{fig:particoes}). Essa divisão é o \textit{holdout} do projeto,
+feito no tempo e não por sorteio: o modelo é ajustado no treino, medido na validação e conferido uma única vez no
+teste, que fica separado desde o início. A validação fixa serve às métricas do \textit{baseline}, às matrizes de
+confusão e à
 curva ROC; a escolha do modelo usa as 13 janelas da Seção~\ref{sec:proto}, que vão até o ciclo 48 e nunca tocam o
 teste.
 
@@ -293,11 +296,23 @@ AUC 0,728 sozinha, seguida do máximo nos quatro ciclos e do percentil atual. As
 0,52 e 0,57. EDL, espaço, operação e época do ano ficam perto de 0,5. Esse ordenamento antecipa o resultado da
 Seção~\ref{sec:modelos}: uma média móvel do percentil carrega quase todo o sinal que os modelos encontram.
 
-\subsection{Ausentes e redundância}
+\subsection{Tratamento: ausentes, escala e redundância}
 
 Os ausentes vêm de coletas sem leitura nos ciclos anteriores (defasagens, até 7,6\%) e de armadilhas sem vizinha
 lida (0,2\%); 12 das 18 variáveis não têm nenhum. Os modelos imputam a mediana do treino, exceto o \textit{gradient
-boosting}, que trata ausente nativamente. A Figura~\ref{fig:corr} mostra os blocos redundantes.
+boosting}, que trata ausente nativamente. As variáveis com ausente são percentis defasados e medidas da vizinhança, então a mediana equivale a supor uma
+armadilha no meio da distribuição, a hipótese mais neutra para quem não foi lido. O zero foi descartado porque
+coleta sem leitura não é armadilha sem ovos.
+
+A normalização acontece em dois pontos. A contagem bruta entra como percentil dentro do ciclo e como logaritmo
+(\texttt{log\_ovos\_t}), o que tira a sazonalidade e a cauda longa antes de qualquer modelo. Depois, os modelos
+sensíveis à escala das variáveis (regressão logística, KNN e MLP) recebem as variáveis padronizadas, com média zero
+e desvio um; árvore, floresta, AdaBoost e \textit{gradient boosting} não precisam, porque só comparam cada variável
+com um limiar. A imputação e a padronização ficam dentro do \textit{pipeline} de cada modelo e são ajustadas só com
+as linhas de treino de cada janela, para a mediana e a escala não carregarem informação do ciclo de teste. Não há
+codificação de categorias: as 18 variáveis são numéricas, e a única binária (\texttt{recuperada\_t}) já está em 0
+e 1. O bairro e o distrito não entram como variável; a posição entra pelas coordenadas em quilômetros.
+A Figura~\ref{fig:corr} mostra os blocos redundantes.
 
 \begin{figure}[!htb]
 \centering
@@ -414,6 +429,15 @@ foram registrados no MLflow com parâmetros, métricas, gráficos e o modelo tre
 a média e o desvio nas 13 janelas; ``treino menos teste'' é a diferença de AUC entre o treino e a janela de teste,
 a medida de sobreajuste.
 
+A regressão logística foi escolhida como \textit{baseline} por três motivos. O problema é de classificação binária
+e a lista de prioridade precisa de um escore, que ela dá direto pela probabilidade. É o modelo mais simples entre os
+candidatos, com um peso por variável, o que serve de piso: o que os modelos maiores acrescentarem tem de aparecer
+acima dela. E quase não sobreajusta, então a diferença entre treino e teste dos outros pode ser lida contra a dela.
+No \textit{holdout}, ajustada no treino (ciclos até 39) e medida na validação (ciclos 42 a 47), a logística tem AUC
+de 0,727 (0,732 no treino) e acerto nas 300 de 0,518 na média dos ciclos de validação. Esses números estão num
+experimento só dela no MLflow (\texttt{baseline-logistica}, \path{modelagem/baseline.py}), com os parâmetros, as
+métricas das 13 janelas e o modelo salvo.
+
 \begin{table}[!htb]
 \centering
 \caption{Modelos nas 13 janelas de seleção. A regressão logística é o \textit{baseline}.}
@@ -525,10 +549,49 @@ inclui zero. Mantivemos os blocos porque não atrapalham.
 \item \textbf{Raio da vizinhança} de 250 m e de 1.000 m em vez de 500 m: sem diferença.
 \item \textbf{Cenários de data das EDLs} (primeira contagem, início do programa, PE sem data inativo): sem
   diferença.
-\item \textbf{Otimização de hiperparâmetros} com Optuna e validação aninhada (escolhe nas janelas 26 a 38, confere
-  de 40 a 48): na floresta, o acerto nas janelas externas ficou igual (0,529 contra 0,529); na logística, o C
-  escolhido não mudou o teste final.
 \end{itemize}
+
+\subsection{Otimização de hiperparâmetros} \label{sec:optuna}
+
+Os hiperparâmetros da Tabela~\ref{tab:modelos} são fixos e conservadores. O ajuste foi feito à parte, com Optuna
+(amostrador TPE, semente 42), em \path{modelagem/otimizacao.py}. O Optuna foi preferido à busca em grade e à busca
+aleatória porque quase todos os intervalos são contínuos e em escala logarítmica, e cada tentativa custa quatro
+treinos: o TPE usa as tentativas anteriores para concentrar as seguintes nas regiões melhores, em vez de gastar o
+mesmo esforço no espaço inteiro.
+
+A estratégia é uma validação aninhada dentro das janelas de seleção, sem tocar o teste final. O Optuna escolhe pela
+média do acerto nas 300 em quatro janelas internas (26, 30, 34 e 38). O escolhido é então comparado com o padrão em
+cinco janelas externas (40 a 48), que a busca nunca viu. Medir o ganho nas mesmas janelas que escolheram daria um
+número otimista. A Tabela~\ref{tab:optuna} traz o espaço de busca, o número de tentativas, o ponto escolhido e o
+acerto nas 300 antes e depois, nas janelas internas e nas externas.
+
+\begin{table}[!htb]
+\centering
+\caption{Otimização com Optuna: espaço de busca, ponto escolhido e acerto nas 300 do padrão e do otimizado.}
+\label{tab:optuna}
+\footnotesize
+\begin{tabularx}{\textwidth}{P{2.0cm}LP{3.1cm}cc}
+\toprule
+Modelo & Espaço de busca & Escolhido & Internas & Externas \\
+(tentativas) & & & padrão / otim. & padrão / otim. \\
+\midrule
+Logística (20) & C de 0,001 a 10 (log) & C = 0,001 & 0,509 / 0,513 & 0,521 / 0,527 \\ \addlinespace
+Floresta (30) & mínimo de amostras por folha de 10 a 400 (log); variáveis por divisão: raiz, 0,3 ou 0,6;
+profundidade 8, 12, 16 ou sem limite & folha 30; raiz; profundidade 8 & 0,510 / 0,511 & 0,529 / 0,529 \\ \addlinespace
+\textit{Gradient boosting} (40) & taxa de aprendizado de 0,01 a 0,2 (log); folhas por árvore de 7 a 63 (log);
+mínimo por folha de 20 a 1.000 (log); regularização L2 de 0,001 a 10 (log); iterações de 100 a 600 & taxa 0,18;
+7 folhas; mínimo 28; L2 0,16; 400 iterações & 0,494 / 0,518 & 0,523 / 0,520 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nenhum ajuste mudou o quadro. Na logística, o melhor C ficou no limite inferior do intervalo e rendeu 0,6 ponto nas
+janelas externas, com vitória em 4 das 5; no teste final, o C escolhido não mudou o resultado. Na floresta, o
+otimizado empatou com o padrão nas externas. O \textit{gradient boosting} é o caso que a validação aninhada existe
+para pegar: subiu 2,4 pontos nas janelas que escolheram e caiu 0,3 ponto nas que não viu, sinal de ajuste às janelas
+internas e não de ganho real. Por isso a comparação e o modelo de produção ficaram com os hiperparâmetros padrão.
+As 90 tentativas estão em \path{resultados/otimizacao_tentativas.csv} e no experimento \texttt{etapa5-optuna} do
+MLflow.
 
 \subsection{Explicabilidade}
 
@@ -931,8 +994,8 @@ e \texttt{ovitrampa\us etl}; \path{notebooks/eda_preparacao.ipynb} (Seção~\ref
 \textit{Baseline} com MLflow & Regressão logística, em experimento próprio do MLflow (\texttt{baseline-logistica}, \path{modelagem/baseline.py}) e na comparação (Seção~\ref{sec:modelos}) \\ \addlinespace
 Três ou mais modelos com visualizações & Quatro modelos e a persistência, mais KNN, AdaBoost e MLP como medição adicional (Seção~\ref{sec:lista}); ROC, matrizes de confusão, acerto por
 janela, sobreajuste (\path{resultados/graficos}) \\ \addlinespace
-Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:tentativas}) \\ \addlinespace
-Validação cruzada e sobreajuste & 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
+Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:optuna}) \\ \addlinespace
+Validação cruzada e sobreajuste & \textit{Holdout} no tempo (treino, validação e teste); 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
 Integração do modelo e inferência sobre dados novos & DAG \texttt{ovitrampa\us ciclo} lê o \texttt{champion} do
 MLflow e gera o ranking a cada ciclo fechado \\ \addlinespace
 Docker Compose num comando & \path{subir.sh} na raiz: extrai os dados, roda o ETL, cria o \path{infra/.env} e sobe o \path{infra/docker-compose.yml} \\ \addlinespace
