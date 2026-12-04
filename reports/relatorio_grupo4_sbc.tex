@@ -279,6 +279,60 @@ linhas, como no \textit{k-fold} comum, vazaria o futuro. O \textit{Leave-One-Out
 \textit{k-fold} com uma linha por partição: cada linha seria prevista por um modelo treinado com ciclos posteriores
 a ela e com as outras armadilhas do mesmo ciclo. Por isso não foi usado.
 
+\subsection{Estatística descritiva das variáveis} \label{sec:descritiva}
+
+A Tabela~\ref{tab:descritiva} resume as 18 variáveis de entrada sobre as 120.686 linhas do bootstrap. O alvo não
+entra nela.
+
+\begin{table}[!htb]
+\centering
+\caption{Estatística descritiva das 18 variáveis do bootstrap: linhas com valor ($n$), média, desvio padrão,
+  mínimo, quartis e máximo.}
+\label{tab:descritiva}
+{\footnotesize \setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Variável & Bloco & $n$ & média & desvio & mín. & 25\% & 50\% & 75\% & máx. \\
+\midrule
+\texttt{pct\_t} & histórico & 120.686 & 0,495 & 0,288 & 0,001 & 0,245 & 0,493 & 0,744 & 1,000 \\
+\texttt{log\_ovos\_t} & histórico & 120.686 & 4,756 & 1,287 & 0,000 & 4,190 & 4,949 & 5,587 & 8,394 \\
+\texttt{pct\_lag1} & histórico & 113.925 & 0,495 & 0,288 & 0,001 & 0,245 & 0,493 & 0,743 & 1,000 \\
+\texttt{pct\_lag2} & histórico & 111.506 & 0,495 & 0,288 & 0,001 & 0,245 & 0,493 & 0,744 & 1,000 \\
+\texttt{pct\_media4} & histórico & 120.686 & 0,496 & 0,215 & 0,004 & 0,330 & 0,494 & 0,658 & 1,000 \\
+\texttt{pct\_max4} & histórico & 120.686 & 0,710 & 0,227 & 0,004 & 0,563 & 0,761 & 0,900 & 1,000 \\
+\texttt{n\_leituras} & histórico & 120.686 & 28,0 & 16,2 & 1,0 & 14,0 & 28,0 & 42,0 & 58,0 \\
+\addlinespace
+\texttt{viz\_pct\_media} & vizinhança & 120.402 & 0,495 & 0,110 & 0,004 & 0,424 & 0,497 & 0,569 & 0,998 \\
+\texttt{viz\_pct\_max} & vizinhança & 120.402 & 0,913 & 0,101 & 0,004 & 0,883 & 0,946 & 0,979 & 1,000 \\
+\texttt{viz\_n\_lidas} & vizinhança & 120.448 & 15,9 & 5,4 & 0,0 & 12,0 & 16,0 & 19,0 & 33,0 \\
+\texttt{viz\_frac\_alerta} & vizinhança & 120.402 & 0,245 & 0,148 & 0,000 & 0,143 & 0,231 & 0,333 & 1,000 \\
+\addlinespace
+\texttt{falhas4} & operação & 120.686 & 0,105 & 0,370 & 0,000 & 0,000 & 0,000 & 0,000 & 3,000 \\
+\texttt{recuperada\_t} & operação & 120.686 & 0,029 & 0,168 & 0,000 & 0,000 & 0,000 & 0,000 & 1,000 \\
+\addlinespace
+\texttt{edl\_dist\_m} & EDL & 120.686 & 660,2 & 559,5 & 4,6 & 294,3 & 520,4 & 834,7 & 4.001,4 \\
+\texttt{edl\_n500} & EDL & 120.686 & 4,5 & 7,0 & 0,0 & 0,0 & 0,0 & 7,0 & 57,0 \\
+\addlinespace
+\texttt{x\_km} & espaço & 120.686 & 288,5 & 2,8 & 280,3 & 286,4 & 288,9 & 290,8 & 293,9 \\
+\texttt{y\_km} & espaço & 120.686 & 9.108,5 & 4,9 & 9.098,1 & 9.103,6 & 9.109,4 & 9.112,6 & 9.119,5 \\
+\addlinespace
+\texttt{ciclo\_ano} & tempo & 120.686 & 11,3 & 6,9 & 1,0 & 5,0 & 10,0 & 17,0 & 24,0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Quatro leituras saem da tabela. Primeira: os percentis têm média perto de 0,5 e quartis perto de 0,25, 0,50 e
+0,75, por construção, e a média de quatro ciclos (\texttt{pct\_media4}) tem desvio menor que o percentil de um
+ciclo só (0,215 contra 0,288), porque a média amortece a oscilação de uma leitura para a outra. Segunda: a
+vizinhança varia pouco. Metade das linhas tem \texttt{viz\_pct\_media} entre 0,424 e 0,569, já que a média de
+cerca de 16 armadilhas vizinhas tende ao meio da distribuição, e \texttt{viz\_pct\_max} tem mediana 0,946: quase
+toda armadilha tem alguma vizinha entre as piores do ciclo. Uma variável que quase não muda de uma linha para a
+outra separa pouco, o que é coerente com o sinal fraco da vizinhança nas próximas seções. Terceira: EDL e operação
+são concentradas no zero. Em 52,2\% das linhas não há EDL ativa a até 500~m, em 91,3\% não houve falha de coleta
+nos quatro ciclos anteriores e só 2,9\% são de armadilha recuperada. Quarta: as escalas vão de 0 a 1 (percentis)
+até milhares (\texttt{y\_km}), o que explica a padronização dos modelos sensíveis à escala. A coluna $n$ mostra
+onde há ausentes: \texttt{pct\_lag1} (5,6\%), \texttt{pct\_lag2} (7,6\%) e as variáveis de vizinhança (0,2\%).
+
 \subsection{Onde está o sinal}
 
 A Figura~\ref{fig:auc} mostra a AUC de cada variável sozinha no treino: a chance de uma linha positiva ter valor
@@ -949,6 +1003,15 @@ testes de unidade: chamam uma função com uma entrada conhecida e conferem a sa
 (\path{test_etapa5.py}): 5; teste final (\path{test_teste_final.py}): 1; etapa 6, pipeline
 (\path{test_pipeline.py}): 3.
 
+Não há teste de integração automatizado. Um teste de unidade confere uma função isolada; um de integração
+conferiria os serviços conversando: coletor, MQTT, assinante, banco, Airflow, MLflow, API e painel. Essa parte foi
+conferida à mão, com o Compose no ar, em 16/11, 01/12 e 04/12/2026: a carga, as leituras chegando pelo MQTT, os
+rankings dos ciclos 54 a 59 e o monitoramento, que deu os mesmos acertos nas três datas (Tabela~\ref{tab:demo}).
+Ela não está no CI por causa dos dados. A carga, o ETL e o coletor trabalham sobre as planilhas da GEVACZ, que têm
+dado pessoal e por isso não estão no repositório; sem elas, não há o que carregar nem o que publicar.
+Automatizar essa conferência pede uma base sintética pequena, que ainda não existe
+(Seção~\ref{sec:naocobre}).
+
 {\footnotesize
 \begin{longtable}{P{4.4cm}cP{8.3cm}}
 \caption{Funções de teste, número de casos e o que cada uma garante.} \label{tab:testes} \\
@@ -1016,10 +1079,10 @@ dar erro:
   devolver a posição de uma armadilha.
 \end{itemize}
 
-\subsection{O que o CI não cobre}
+\subsection{O que o CI não cobre} \label{sec:naocobre}
 
-O CI não sobe o Docker Compose nem roda as DAGs do Airflow; o pipeline completo foi conferido à mão em 16/11 e em
-01/12 (Seção~\ref{sec:conferencia}), quando as consultas da API também rodaram contra o PostgreSQL. No CI elas não
+O CI não sobe o Docker Compose nem roda as DAGs do Airflow; o pipeline completo foi conferido à mão em 16/11, em
+01/12 (Seção~\ref{sec:conferencia}) e em 04/12, quando as consultas da API também rodaram contra o PostgreSQL. No CI elas não
 rodam contra um banco, e o ETL não roda sobre a base real (ela não está no repositório). Um teste automático do
 Compose está entre os próximos passos.
 
