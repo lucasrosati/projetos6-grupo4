@@ -86,6 +86,7 @@ Painel em <http://127.0.0.1:8501>, Airflow em <http://127.0.0.1:8081>, MLflow em
 | `api/`, `painel/` | FastAPI só leitura e painel em Streamlit |
 | `infra/` | Docker Compose, Dockerfiles, Mosquitto e esquema do banco |
 | `relatorios/` | scripts dos PDFs e figuras |
+| `reports/` | relatório final no template de artigos da SBC: `.tex`, `sbc-template.sty` e PDF |
 | `resultados/` | métricas por janela, comparações e gráficos |
 | `tests/` | testes do ETL, do protocolo, da etapa 5, do teste final e do pipeline |
 

@@ -1,0 +1,950 @@
+% Relatório final do Grupo 4 no template de artigos da SBC (sbc-template.sty, sem alterações).
+% Os números são os do relatório de 01/12/2026 (relatorios/relatorio_final.py), que os lê de resultados/,
+% de data/processed/ e do notebook de EDA. As figuras eda_*.png saem de notebooks/eda_preparacao.ipynb.
+% Compilar a partir desta pasta, duas vezes (referências cruzadas):
+%   pdflatex relatorio_grupo4_sbc.tex && pdflatex relatorio_grupo4_sbc.tex
+% Pacotes do TeX Live além do básico: titlesec, times, helvetic, courier.
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs,tabularx,longtable,array}
+
+\graphicspath{{figuras/}{../relatorios/figuras/}{../resultados/graficos/}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\us}{\_\allowbreak}
+
+\sloppy
+
+\title{Priorização de ovitrampas no Recife}
+
+\author{Gustavo Carneiro\inst{1}, Ícaro Sampaio\inst{1}, Kaique Alves\inst{1}, Letícia Lopes\inst{1},\\
+  Lucas Rosati\inst{1}, Maria Fernanda Ordonho\inst{1}, Vinícius Beltrão\inst{1}}
+
+\address{Ciência da Computação, CESAR School\\
+  Recife, PE, Brasil}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Recife's environmental surveillance service keeps about 2,871 ovitraps that count \textit{Aedes aegypti} eggs
+  every 15 days, and field teams cannot act on all of them. This work ranks the traps by the chance of being among
+  the worst 25\% of the city two cycles ahead. With 152,515 collections from 2024 to 2026, we compared four models
+  over 13 temporal windows and measured the chosen one a single time on eight test cycles: the random forest scored
+  0.528 on the top 300 of the list, against 0.486 for persistence and about 0.24 by chance. The solution runs on a
+  single Docker Compose with a simulated collector, MQTT, Airflow, MLflow, an API and a dashboard.
+\end{abstract}
+
+\begin{resumo}
+  A vigilância ambiental do Recife mantém cerca de 2.871 ovitrampas, que contam os ovos de \textit{Aedes aegypti}
+  a cada 15 dias, e o campo não consegue agir em todas. Este trabalho ordena as armadilhas pela chance de estarem
+  entre as 25\% piores da cidade dois ciclos depois. Com 152.515 coletas de 2024 a 2026, comparamos quatro modelos em
+  13 janelas temporais e medimos o escolhido uma única vez em oito ciclos de teste: a floresta aleatória acertou
+  0,528 nas 300 primeiras da lista, contra 0,486 da persistência e cerca de 0,24 ao acaso. A solução roda num único
+  Docker Compose com coletor simulado, MQTT, Airflow, MLflow, API e painel.
+\end{resumo}
+
+% ------------------------------------------------------------------ 1
+\section{O problema}
+
+A vigilância ambiental do Recife (GEVACZ) mantém cerca de 2.871 ovitrampas. A ovitrampa é um recipiente com água e
+uma palheta onde a fêmea do mosquito põe ovos. A cada ciclo de 15 dias a palheta é recolhida, os ovos são contados
+na lupa e o número é digitado numa planilha por distrito sanitário (DS I a VIII). A GEVACZ usa essas contagens para
+calcular índices por bairro e para decidir onde intensificar o controle: visita casa a casa, mutirão, instalação de
+estações disseminadoras de larvicida (EDLs) em pontos estratégicos. A equipe de campo não consegue agir em todas as
+armadilhas ao mesmo tempo. Este projeto responde a uma pergunta operacional: \textbf{quais armadilhas visitar
+primeiro}.
+
+A pergunta inicial do grupo era prever quais armadilhas passariam de 100 ovos, o gatilho sanitário usado no
+programa. A análise exploratória (Seção~\ref{sec:eda}) mostrou que isso não separa nada: na maioria dos ciclos mais
+da metade das leituras passa de 100. A pergunta virou uma pergunta de \textbf{ordem}: dado que o campo só atende uma
+parte das armadilhas, quais estão mais à frente na fila de risco. Por isso a métrica principal é o acerto nas 300
+primeiras da lista, e não a acurácia.
+
+Três decisões de desenho atravessam o projeto:
+
+\begin{itemize}
+\item \textbf{O estado é relativo ao ciclo.} A armadilha é descrita pelo percentil da contagem dentro do ciclo, e o
+  alvo é ficar acima do percentil 75 da cidade. O efeito do clima, comum à cidade inteira, sai do alvo.
+\item \textbf{A previsão mira o ciclo $t+2$.} Quando a contagem do ciclo $t$ fica pronta, o ciclo $t+1$ já está em
+  campo.
+\item \textbf{A validação respeita o tempo.} O modelo só treina com o passado, com uma lacuna de dois ciclos antes
+  de cada teste, e o teste final foi medido uma única vez, com a regra de escolha fixada antes.
+\end{itemize}
+
+Com 152.515 coletas de 2024 a 2026, comparamos quatro modelos e uma referência simples em 13 janelas temporais e
+medimos o escolhido uma única vez num teste final de oito ciclos. A solução roda num único Docker Compose: um
+coletor simulado publica as leituras por MQTT, o Airflow gera o ranking a cada ciclo fechado, o MLflow guarda o
+modelo em produção e um painel mostra a lista, o mapa por bairro e o acerto de cada ranking. O código tem 38 testes
+automáticos que rodam no GitHub Actions em todo \textit{pull request}.
+
+O relatório segue o caminho do dado: a análise exploratória e a preparação (Seção~\ref{sec:eda}), a formulação e o
+protocolo de validação (Seção~\ref{sec:proto}), os modelos (Seção~\ref{sec:modelos}), a comparação com os índices
+entomológicos IPO, IDO e IMO (Seção~\ref{sec:indices}), o teste final (Seção~\ref{sec:final}), a arquitetura
+(Seção~\ref{sec:arq}), o pipeline de testes (Seção~\ref{sec:testes}), os requisitos da disciplina
+(Seção~\ref{sec:req}) e os limites e próximos passos (Seção~\ref{sec:limites}).
+
+% ------------------------------------------------------------------ 2
+\section{Análise exploratória e preparação dos dados} \label{sec:eda}
+
+A análise está no notebook \path{notebooks/eda_preparacao.ipynb}. Ele lê a base já consolidada pelo ETL e confere
+cada contagem contra o registro do ETL e a ficha do bootstrap: as 42 conferências batem, nenhuma diverge. O fio do
+notebook é trocar cada suposição inicial por uma medida. Os gráficos desta seção são os do notebook.
+
+\subsection{A base}
+
+Cada linha do painel é uma coleta de uma armadilha num ciclo: 152.515 coletas em 60 ciclos (24 em 2024, 24 em 2025
+e 12 em 2026 até a data dos dados), numeradas de 0 a 59 pelo índice $t$. Delas, 143.372 têm contagem e 9.143 não
+têm: a palheta não foi recolhida, a armadilha estava fechada ou extraviada, ou o morador recusou
+(Figura~\ref{fig:coletas}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{eda_01.png}
+\caption{Coletas por ciclo, com e sem leitura. As linhas tracejadas marcam a virada de ano. A parcela sem leitura
+  fica entre 4,5\% e 12,0\% por ciclo; o salto em 2026 é a entrada de bairros novos na rede.}
+\label{fig:coletas}
+\end{figure}
+
+O total de coletas é estável ao longo dos dois anos, o que permite comparar ciclos. A coleta sem leitura é tratada
+como \textbf{ausente}, e não como zero ovos: zero é uma medida (a armadilha estava lá e não teve postura), extravio
+não é. Tratar as duas coisas como iguais faria uma armadilha recusada parecer limpa.
+
+\subsection{A contagem de ovos e o limiar de 100}
+
+A mediana é de 142 ovos por leitura; o p90 é 471 e o máximo, 4.680. Só 1,3\% das leituras têm zero ovos. A
+distribuição é assimétrica e fica legível em escala logarítmica (Figura~\ref{fig:dist}). A linha de 100 ovos corta
+a distribuição perto do meio: 61,5\% das leituras ficam acima dela.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.85\textwidth]{eda_02.png}
+\caption{Distribuição da contagem de ovos por leitura, em escala logarítmica, com o limiar de 100 ovos.}
+\label{fig:dist}
+\end{figure}
+
+A Figura~\ref{fig:limiar} mostra o mesmo limiar ciclo a ciclo. A parcela acima de 100 varia de 47,1\% a 79,8\%, e
+só 3 dos 60 ciclos ficam abaixo da metade. A mediana do ciclo vai de 93 a 239 ovos. Duas conclusões saem daqui.
+Primeiro, o limiar de 100 marca metade da cidade ou mais, então não ajuda a escolher onde agir primeiro; ele segue
+útil como gatilho sanitário. Segundo, o nível geral muda de um ciclo para outro, então 150 ovos num ciclo de
+mediana 100 não é o mesmo que 150 ovos num ciclo de mediana 230. Por isso o estado de cada armadilha passou a ser o
+\textbf{percentil dentro do ciclo}.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{eda_03.png}
+\caption{Mediana de ovos por ciclo (esquerda) e parcela das leituras acima de 100 ovos (direita).}
+\label{fig:limiar}
+\end{figure}
+
+Quanto da variação é do ciclo? O ciclo sozinho explica 3,1\% da variância de $\log(1 + \mathrm{ovos})$. O resto é
+diferença entre armadilhas dentro do mesmo ciclo, que é justamente a variação que um ranking usa. Variáveis de
+clima, que são iguais para a cidade inteira num ciclo, têm pouco a acrescentar a um alvo relativo ao ciclo; a
+Seção~\ref{sec:modelos} confirma isso.
+
+\subsection{Persistência: o passado da armadilha prevê o futuro dela?}
+
+Se a posição relativa de uma armadilha mudasse ao acaso de um ciclo para outro, não haveria o que aprender. A
+Figura~\ref{fig:spearman} mede a correlação de Spearman entre o percentil em $t$ e o percentil em $t+k$, usando só
+ciclos anteriores ao teste final.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.65\textwidth]{eda_04.png}
+\caption{Correlação de Spearman entre o percentil da armadilha em $t$ e em $t+k$.}
+\label{fig:spearman}
+\end{figure}
+
+A posição se mantém em parte: a correlação é 0,404 para $k=1$, 0,356 para $k=2$ e cai devagar até 0,290 para
+$k=6$. É um sinal moderado e estável. Isso justifica as variáveis de histórico próprio (percentil atual,
+defasagens, média e máximo dos últimos quatro ciclos) e define a referência que todo modelo precisa vencer: a
+\textbf{persistência}, que ordena as armadilhas pelo percentil atual.
+
+\subsection{Latência: por que o alvo é $t+2$}
+
+A planilha de 2026 traz, para 30.461 palhetas, a data da coleta, da leitura na lupa e da digitação. A mediana da
+coleta à digitação é de 15 dias e o p90, de 28 dias. Só 53,4\% das palhetas são digitadas em até 15 dias, a duração
+de um ciclo; 91,7\% em até 30 dias (Figura~\ref{fig:latencia}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.85\textwidth]{eda_05.png}
+\caption{Dias entre a coleta e a digitação (2026), com as marcas de um e dois ciclos.}
+\label{fig:latencia}
+\end{figure}
+
+Quando a contagem do ciclo $t$ chega ao sistema, o ciclo $t+1$ já está em campo. Uma previsão para $t+1$ chegaria
+tarde. O alvo do modelo é, portanto, a situação da armadilha em $t+2$. O grupo depois de 35 dias na
+Figura~\ref{fig:latencia} são lotes digitados com atraso; para eles, nem dois ciclos bastam, mas são uma parcela
+pequena.
+
+\subsection{O que o ETL corrigiu}
+
+Antes de modelar, o ETL corrigiu os problemas da Tabela~\ref{tab:etl}. Cada correção tem contagem própria. As
+funções que fazem essas correções são as mais testadas do projeto (Seção~\ref{sec:testes}): 24 dos 38 testes
+automáticos são do ETL.
+
+\begin{table}[!htb]
+\centering
+\caption{Problemas da base e correções do ETL.}
+\label{tab:etl}
+\small
+\begin{tabularx}{\textwidth}{LLL}
+\toprule
+Problema & Correção & Contagem \\
+\midrule
+Prefixos de bairro mudaram em 2026 (por exemplo IR virou IRE) & IDs reconciliados com o cadastro de 2026; a mesma
+armadilha não conta duas vezes & 2.869 armadilhas com leitura, nenhum ID fora do cadastro \\ \addlinespace
+Ano digitado errado nas coletas do fim do ano & Ano corrigido quando a data cai fora do ciclo; a virada de ano
+legítima fica & 12.347 datas corrigidas; 40 suspeitas mantidas com marca \\ \addlinespace
+Coleta sem leitura (armadilha fechada, extraviada, recusa) & Fica ausente, nunca zero & 9.143 coletas \\ \addlinespace
+Coordenada em formato errado (o DS II veio em grau sem ponto decimal) & Ponto fora de qualquer bairro oficial, com
+folga de 300 m, fica sem posição & 2.651 coordenadas válidas; 166 inválidas no DS II \\ \addlinespace
+Linhas duplicadas & Descartadas & 14 linhas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{A grade espacial e a vizinhança}
+
+A hipótese de vizinhança trata as armadilhas como células de uma grade: o risco de uma armadilha pode depender das
+vizinhas. O raio de 500 m vem do voo do \textit{Aedes}, de 400 a 500 m. A armadilha mais próxima fica, na mediana,
+a 124 m (p90 de 182 m), e cada armadilha tem em média 16,9 vizinhas a até 500 m. Só 0,23\% não têm nenhuma, e
+89,5\% das armadilhas formam um único grupo conectado (Figura~\ref{fig:grade}). A rede é densa o bastante para a
+vizinhança ser calculada em quase toda a cidade.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{eda_06.png}
+\caption{Distância até a armadilha mais próxima (esquerda) e número de vizinhas a até 500 m (direita).}
+\label{fig:grade}
+\end{figure}
+
+Ter vizinhas não garante que elas informem. A correlação de Spearman entre o percentil da armadilha e a média do
+percentil das vizinhas no mesmo ciclo é 0,232, fraca. Se o bloco de vizinhança acrescenta algo ao histórico próprio
+é a pergunta da ablação (Seção~\ref{sec:modelos}).
+
+\subsection{EDLs e pontos estratégicos}
+
+As EDLs são instaladas em pontos estratégicos (PEs): borracharias, ferros-velhos, unidades de saúde. A planilha tem
+385 PEs, 379 ativos, com 1.430 EDLs (mediana de 3 por PE, máximo de 20); o tipo mais comum é unidade de saúde
+(122). Só 210 têm coordenada válida, e a data de instalação falta para 153 dos 206 usados no modelo. Por orientação
+do professor, o PE sem data é considerado instalado na primeira contagem de alguma armadilha a até 500 m dele, com
+a marca de data imprecisa.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{eda_07.png}
+\caption{PEs com EDL ativa no modelo ao longo dos ciclos (esquerda) e distância de cada linha do treino até a EDL
+  ativa mais próxima (direita).}
+\label{fig:edl}
+\end{figure}
+
+O degrau perto do ciclo 47 na Figura~\ref{fig:edl} mostra mais PEs com EDL ativa a partir do fim de 2025. A
+imputação pesa: 47,0\% das linhas do bootstrap têm a EDL mais próxima com data imprecisa. Por isso o efeito das
+EDLs foi testado em cenários alternativos de data, e a comparação da alocação atual com o modelo
+(Seção~\ref{sec:final}) é só indicativa.
+
+\subsection{O alvo e as partições no tempo}
+
+O alvo vale 1 quando a contagem da armadilha em $t+2$ fica acima do percentil 75 do ciclo, calculado sobre a cidade
+inteira. O bootstrap tem 120.686 linhas de 2.607 armadilhas, 18 variáveis e 24,3\% de positivos. A partição é
+temporal: treino nos ciclos 0 a 39 (82.933 linhas), validação de 42 a 47, teste de 50 a 57 (16.938 linhas), com
+lacunas de dois ciclos entre elas (Figura~\ref{fig:particoes}). A validação fixa serve às matrizes de confusão e à
+curva ROC; a escolha do modelo usa as 13 janelas da Seção~\ref{sec:proto}, que vão até o ciclo 48 e nunca tocam o
+teste.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{eda_08.png}
+\caption{Linhas por ciclo em cada partição (esquerda) e taxa de positivos por ciclo, sem a partição de teste
+  (direita).}
+\label{fig:particoes}
+\end{figure}
+
+A taxa de positivos fica perto de 25\% em todos os ciclos, por construção: o alvo é relativo ao ciclo. Isso tem
+duas consequências. O modelo não precisa prever a sazonalidade, que é comum à cidade inteira, e a métrica de acerto
+tem a mesma referência ao acaso em todo ciclo, perto de 0,24. A lacuna de dois ciclos existe porque o rótulo de $t$
+é medido em $t+2$: sem ela, o rótulo de uma linha de treino seria medido dentro do período de validação. Sortear
+linhas, como no \textit{k-fold} comum, vazaria o futuro.
+
+\subsection{Onde está o sinal}
+
+A Figura~\ref{fig:auc} mostra a AUC de cada variável sozinha no treino: a chance de uma linha positiva ter valor
+maior que uma negativa (0,5 é acaso). Não é o modelo, só uma primeira leitura de onde está o sinal.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.8\textwidth]{eda_09.png}
+\caption{AUC de cada uma das 18 variáveis sozinha, no treino.}
+\label{fig:auc}
+\end{figure}
+
+O bloco de histórico próprio domina: a média do percentil nos últimos quatro ciclos (\texttt{pct\_media4}) chega a
+AUC 0,728 sozinha, seguida do máximo nos quatro ciclos e do percentil atual. As variáveis de vizinhança ficam entre
+0,52 e 0,57. EDL, espaço, operação e época do ano ficam perto de 0,5. Esse ordenamento antecipa o resultado da
+Seção~\ref{sec:modelos}: uma média móvel do percentil carrega quase todo o sinal que os modelos encontram.
+
+\subsection{Ausentes e redundância}
+
+Os ausentes vêm de coletas sem leitura nos ciclos anteriores (defasagens, até 7,6\%) e de armadilhas sem vizinha
+lida (0,2\%); 12 das 18 variáveis não têm nenhum. Os modelos imputam a mediana do treino, exceto o \textit{gradient
+boosting}, que trata ausente nativamente. A Figura~\ref{fig:corr} mostra os blocos redundantes.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.8\textwidth]{eda_10.png}
+\caption{Correlação de Spearman entre as 18 variáveis, no treino.}
+\label{fig:corr}
+\end{figure}
+
+Quatro pares passam de 0,8 em módulo: \texttt{pct\_t} e \texttt{log\_ovos\_t} (0,98); \texttt{pct\_media4} e
+\texttt{pct\_max4} (0,87); \texttt{viz\_pct\_media} e \texttt{viz\_frac\_alerta} (0,80); \texttt{edl\_dist\_m} e
+\texttt{edl\_n500} ($-$0,85). São pares esperados (o percentil é uma transformação da contagem; a média e o
+máximo de quatro ciclos andam juntos; mais EDLs perto significa menor distância até a mais próxima). A redundância
+não atrapalha a floresta, mas pesa na leitura dos coeficientes da logística, e foi um dos motivos para medir o
+valor de cada bloco por ablação, e não pelo coeficiente.
+
+\subsection{Resumo da análise}
+
+A Tabela~\ref{tab:resumo} junta as suposições iniciais, o que foi medido e a escolha que saiu de cada medida.
+
+\begin{table}[!htb]
+\centering
+\caption{Cada suposição inicial trocada por uma medida.}
+\label{tab:resumo}
+\small
+\begin{tabularx}{\textwidth}{LLL}
+\toprule
+Suposição inicial & Medida & Escolha \\
+\midrule
+O limiar de 100 ovos marca alerta & de 47,1\% a 79,8\% das leituras passam de 100 & estado = percentil no ciclo;
+alvo = acima do p75 \\ \addlinespace
+A posição da armadilha muda ao acaso & Spearman de 0,404 ($k=1$) a 0,290 ($k=6$) & histórico próprio; persistência
+como referência \\ \addlinespace
+O dado do ciclo chega logo & mediana de 15 dias até a digitação, p90 de 28 & previsão para $t+2$ \\ \addlinespace
+Coleta sem leitura vale zero & 9.143 coletas sem leitura & ausente, nunca zero \\ \addlinespace
+A vizinhança de 500 m tem armadilhas & 16,9 vizinhas em média & bloco de vizinhança, testado na ablação \\ \addlinespace
+A data de instalação da EDL é conhecida & 153 de 206 PEs com data imprecisa & data imputada com marca e cenários \\ \addlinespace
+Sortear linhas para validar & o rótulo de $t$ é medido em $t+2$ & partições no tempo com lacuna \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------ 3
+\section{Formulação, métrica e protocolo de validação} \label{sec:proto}
+
+\subsection{Variáveis}
+
+Cada linha é uma armadilha num ciclo $t$, descrita por 18 variáveis calculadas só com informação disponível até
+$t$, em seis blocos (Tabela~\ref{tab:variaveis}).
+
+\begin{table}[!htb]
+\centering
+\caption{As 18 variáveis do bootstrap, por bloco.}
+\label{tab:variaveis}
+\small
+\begin{tabularx}{\textwidth}{lL}
+\toprule
+Bloco & Variáveis \\
+\midrule
+histórico próprio & \texttt{pct\_t}, \texttt{log\_ovos\_t}, \texttt{pct\_lag1}, \texttt{pct\_lag2},
+\texttt{pct\_media4}, \texttt{pct\_max4}, \texttt{n\_leituras} \\
+vizinhança & \texttt{viz\_pct\_media}, \texttt{viz\_pct\_max}, \texttt{viz\_n\_lidas}, \texttt{viz\_frac\_alerta} \\
+operação & \texttt{falhas4}, \texttt{recuperada\_t} \\
+EDL & \texttt{edl\_dist\_m}, \texttt{edl\_n500} \\
+espaço & \texttt{x\_km}, \texttt{y\_km} \\
+tempo & \texttt{ciclo\_ano} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Métrica}
+
+O modelo devolve um escore de 0 a 1 para cada armadilha. Ordenando pelo escore, a lista vai para o campo. A métrica
+principal é o \textbf{acerto nas 300}: das 300 primeiras armadilhas da lista, a fração que de fato ficou acima do
+percentil 75 dois ciclos depois (na literatura, \textit{precision@k}). O número 300 é 12\% das 2.607 armadilhas do
+bootstrap e é uma suposição de capacidade de campo por ciclo; o painel deixa o usuário mudar esse número. Ao acaso,
+o acerto fica perto de 0,24. A métrica secundária é a \textbf{AUC}, que mede a ordenação da lista inteira. Acurácia
+não serve: com 25\% de positivos, dizer que nenhuma armadilha é crítica já acerta 75\%.
+
+\subsection{Protocolo}
+
+A seleção usa 13 janelas temporais, com o ciclo de teste $k$ indo de 24 a 48 de dois em dois. Em cada janela, o
+modelo treina com as linhas até $k-2$ e é avaliado no ciclo $k$. Comparar dois modelos é comparar as 13 diferenças:
+média, desvio, em quantas janelas um vence o outro e um teste de sinais. A regra de escolha do modelo de produção
+foi fixada antes de abrir o teste final: maior média do acerto nas 300 nas janelas de seleção.
+
+O \textbf{teste final} são os ciclos 50 a 57, com rótulo nos ciclos 52 a 59. Foi medido uma única vez, em
+16/11/2026. O script se recusa a rodar quando o resultado já existe, e as funções de avaliação dão erro se uma
+janela de seleção tocar a partição de teste; esta segunda trava e a separação com lacuna do teste final têm teste
+automático (Seção~\ref{sec:testes}). O trecho abaixo é de \path{modelagem/avaliacao.py} (\texttt{LACUNA = 2}), com
+as linhas longas quebradas para caber na página.
+
+{\footnotesize
+\begin{verbatim}
+# última janela usada para escolher; os ciclos 50-57 são o teste final
+ULTIMO_K_SELECAO = 48
+JANELAS = list(range(24, ULTIMO_K_SELECAO + 1, 2))
+
+def janela(df, k):
+    """Treino com t <= k - LACUNA e teste no ciclo k
+    (só janelas de seleção, k <= ULTIMO_K_SELECAO)."""
+    if k > ULTIMO_K_SELECAO:
+        raise ValueError(f"janela k={k} entra no teste final "
+                         f"congelado (limite {ULTIMO_K_SELECAO})")
+    return df[df["t"] <= k - LACUNA], df[df["t"] == k]
+\end{verbatim}
+}
+
+% ------------------------------------------------------------------ 4
+\section{Modelos e resultados na seleção} \label{sec:modelos}
+
+Quatro modelos rodaram no mesmo pipeline, com as mesmas 18 variáveis e as mesmas janelas: regressão logística (o
+\textit{baseline} pedido pela disciplina), árvore de decisão, floresta aleatória e \textit{gradient boosting}. Todos
+foram registrados no MLflow com parâmetros, métricas, gráficos e o modelo treinado. A Tabela~\ref{tab:modelos} traz
+a média e o desvio nas 13 janelas; ``treino menos teste'' é a diferença de AUC entre o treino e a janela de teste,
+a medida de sobreajuste.
+
+\begin{table}[!htb]
+\centering
+\caption{Modelos nas 13 janelas de seleção. A regressão logística é o \textit{baseline}.}
+\label{tab:modelos}
+\small
+\begin{tabularx}{\textwidth}{Lcccc}
+\toprule
+Modelo & Acerto nas 300 & Vence a & AUC & Treino menos \\
+ & (média $\pm$ desvio) & persistência & & teste (AUC) \\
+\midrule
+Floresta aleatória & 0,521 $\pm$ 0,047 & 12 de 13 & 0,734 & $+$0,064 \\
+Regressão logística (\textit{baseline}) & 0,518 $\pm$ 0,040 & 12 de 13 & 0,733 & $-$0,003 \\
+\textit{Gradient boosting} & 0,515 $\pm$ 0,048 & 12 de 13 & 0,733 & $+$0,039 \\
+Árvore de decisão & 0,502 $\pm$ 0,040 & 9 de 13 & 0,727 & $+$0,009 \\
+Persistência (referência) & 0,473 $\pm$ 0,038 & $\cdot$ & 0,682 & 0,000 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{acerto300_por_janela.png}
+\caption{Acerto nas 300 em cada janela de seleção.}
+\label{fig:janelas}
+\end{figure}
+
+Os três modelos mais fortes vencem a persistência em 12 das 13 janelas, com ganho médio de cerca de 4 a 5 pontos no
+acerto nas 300. Entre si, empatam na prática: a diferença entre a floresta e a logística é menor que a variação de
+uma janela para outra. Pela regra fixada antes, a floresta (0,521) foi para a produção; a logística segue como
+\textit{baseline}. A árvore de decisão perde para a logística em 12 das 13 janelas e foi usada para explicar, não
+para prever. A Figura~\ref{fig:janelas} mostra que o ganho sobre a persistência é regular: as curvas andam juntas,
+e a da persistência fica abaixo em quase toda janela.
+
+\subsection{Quanto vem de uma regra simples}
+
+Ordenar as armadilhas pela média do percentil nos últimos quatro ciclos, sem treino nenhum, dá 0,507 nas 300. Dos
+4,8 pontos da floresta sobre a persistência, 3,4 vêm dessa média; o aprendizado de máquina soma 1,4, vencendo a
+regra em 10 das 13 janelas. É uma informação útil para a GEVACZ: a maior parte do ganho está numa conta que cabe
+numa planilha.
+
+\subsection{O que cada bloco de variáveis acrescenta (ablação)}
+
+Retiramos os blocos um a um, de forma cumulativa e isolada, e medimos a diferença no acerto nas 300 contra o modelo
+completo (Tabela~\ref{tab:ablacao}).
+
+\begin{table}[!htb]
+\centering
+\caption{Ablação: diferença no acerto nas 300 contra o modelo completo e janelas em que a versão sem o bloco foi
+  pior.}
+\label{tab:ablacao}
+\small
+\begin{tabularx}{\textwidth}{Lcccc}
+\toprule
+ & \multicolumn{2}{c}{Logística} & \multicolumn{2}{c}{Floresta} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+Configuração & diferença & janelas piores & diferença & janelas piores \\
+\midrule
+Sem vizinhança & $-$0,001 & 7 de 13 & $-$0,004 & 8 de 13 \\
+Sem vizinhança, EDL & 0,000 & 5 de 13 & $-$0,004 & 7 de 13 \\
+Sem vizinhança, EDL, operação & $-$0,001 & 5 de 13 & $-$0,005 & 9 de 13 \\
+Só histórico próprio e tempo & $-$0,001 & 6 de 13 & $-$0,004 & 9 de 13 \\
+Sem EDL (isolado) & $+$0,001 & 2 de 13 & 0,000 & 6 de 13 \\
+Sem operação (isolado) & 0,000 & 5 de 13 & $-$0,006 & 11 de 13 \\
+Sem espaço (isolado) & $+$0,002 & 3 de 13 & $-$0,002 & 7 de 13 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A maior perda com uma retirada é de 0,56 ponto no acerto nas 300. Vizinhança, EDL, operação e espaço quase não
+acrescentam ao histórico próprio, como a Figura~\ref{fig:auc} antecipava. Nas armadilhas de histórico curto (129
+linhas no teste), a vizinhança sobe a AUC da floresta em 0,011, mas o intervalo de 95\% vai de $-$0,006 a 0,028 e
+inclui zero. Mantivemos os blocos porque não atrapalham.
+
+\subsection{Outras tentativas} \label{sec:tentativas}
+
+\begin{itemize}
+\item \textbf{Chuva e temperatura} acumuladas até a coleta: diferença média de $-$0,0008 no acerto nas 300 da
+  floresta. Esperado: o clima é comum ao ciclo e o alvo é relativo ao ciclo.
+\item \textbf{Raio da vizinhança} de 250 m e de 1.000 m em vez de 500 m: sem diferença.
+\item \textbf{Cenários de data das EDLs} (primeira contagem, início do programa, PE sem data inativo): sem
+  diferença.
+\item \textbf{Otimização de hiperparâmetros} com Optuna e validação aninhada (escolhe nas janelas 26 a 38, confere
+  de 40 a 48): na floresta, o acerto nas janelas externas ficou igual (0,529 contra 0,529); na logística, o C
+  escolhido não mudou o teste final.
+\end{itemize}
+
+\subsection{Explicabilidade}
+
+Para explicar a floresta, ajustamos uma árvore de regressão de três níveis ao escore dela. A árvore reproduz 90\%
+da variação do escore, e quase todas as divisões usam a média do percentil nos últimos quatro ciclos. Em linguagem
+de campo: a armadilha que vem ficando entre as piores continua entre as piores.
+
+% ------------------------------------------------------------------ 5
+\section{A métrica do projeto e os índices entomológicos} \label{sec:indices}
+
+A vigilância descreve a infestação com índices por área. Comparamos a métrica do projeto com três deles, calculados
+com a nossa base, por área operacional e ciclo, como a GEVACZ faz:
+
+\begin{itemize}
+\item \textbf{IPO}, índice de positividade de ovitrampa: armadilhas com pelo menos um ovo sobre as examinadas,
+  vezes 100.
+\item \textbf{IDO}, índice de densidade de ovos: ovos sobre as armadilhas positivas.
+\item \textbf{IMO}, índice médio de ovos: ovos sobre todas as armadilhas examinadas.
+\end{itemize}
+
+IPO e IDO estão no material de treinamento da GEVACZ \cite{gevacz}. O IMO vem da literatura de vigilância
+entomológica, por exemplo numa dissertação da Faculdade de Saúde Pública da USP \cite{cordeiro}, e foi a nossa
+leitura do terceiro índice citado na reunião de orientação.
+
+\subsection{Conferência com a planilha da GEVACZ}
+
+Para saber se o cálculo está igual ao da GEVACZ, comparamos o nosso IDO com a planilha consolidada por bairro e
+ciclo de 2024 e 2025. Ele coincide em 92,8\% das 1.173 células pareadas de 2024 e em 93,6\% das 1.252 de 2025. Com
+o IMO no lugar, a coincidência cai para 76\%. Isso confirma que a planilha usa ovos por armadilha positiva, sem
+multiplicar por 100, embora o slide do treinamento mostre ``x 100''. Ficaram fora da comparação 17 áreas, porque o
+nome difere entre as bases.
+
+\subsection{O que os índices mostram}
+
+Na cidade, o IPO fica entre 96,8\% e 99,8\% em todos os ciclos, e 77,5\% das combinações de área e ciclo têm IPO de
+100\%. No Recife, quase toda armadilha tem ovo em quase todo ciclo: o IPO satura e não distingue uma área da outra.
+O IDO da cidade vai de 154 a 341 ovos por armadilha positiva, e o IMO de 149 a 341; como o IPO é quase 100\%, os
+dois ficam quase iguais.
+
+\subsection{O índice da área como lista de prioridade}
+
+Para comparar com a métrica do projeto, demos a cada armadilha o índice da sua área no ciclo $t$ e medimos o acerto
+nas 300 nas mesmas 13 janelas (Tabela~\ref{tab:indices}). Armadilhas da mesma área empatam; o empate é resolvido
+pelo valor esperado de um sorteio.
+
+\begin{table}[!htb]
+\centering
+\caption{O modelo, as referências e os índices de área como escore, nas 13 janelas de seleção.}
+\label{tab:indices}
+\small
+\begin{tabularx}{.85\textwidth}{Lcc}
+\toprule
+Escore & Acerto nas 300 & AUC \\
+\midrule
+Floresta (modelo do projeto) & 0,521 & 0,734 \\
+Média do percentil em 4 ciclos (regra simples) & 0,507 & 0,729 \\
+Persistência (contagem da própria armadilha) & 0,473 & 0,682 \\
+IDO da área & 0,354 & 0,579 \\
+IMO da área & 0,352 & 0,580 \\
+IPO da área & 0,252 & 0,519 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Os três índices de área perdem para a persistência em 13, 13 e 13 das 13 janelas (IDO, IMO e IPO). O motivo está na
+decomposição da variância: área e ciclo juntos explicam 14,5\% da variação de $\log(1 + \mathrm{ovos})$. Os outros
+86\% estão entre armadilhas da mesma área no mesmo ciclo, e um índice de área dá a mesma nota a todas elas. Vale
+notar que o IMO calculado por armadilha, e não por área, é a própria contagem; ordenar por ele é exatamente a
+persistência.
+
+\subsection{Como os dois se complementam}
+
+Os índices e o modelo respondem perguntas diferentes. O IPO, o IDO e o IMO descrevem a situação de uma área num
+ciclo, são comparáveis com outras cidades e com a série histórica, e são o que a vigilância já reporta. O modelo
+responde onde agir primeiro dentro da área. A proposta é usar os índices como situação da área, no relatório e no
+painel, e a lista do modelo como prioridade de campo.
+
+% ------------------------------------------------------------------ 6
+\section{Teste final} \label{sec:final}
+
+Treino com as 101.632 linhas até o ciclo 48; teste nas 16.938 linhas dos ciclos 50 a 57. Das armadilhas do teste,
+282 não existiam no treino (bairros que entraram na rede em 2026). A Tabela~\ref{tab:final} e a
+Figura~\ref{fig:final} trazem o resultado.
+
+\begin{table}[!htb]
+\centering
+\caption{Teste final (ciclos 50 a 57), medido uma única vez, ao lado da média na seleção.}
+\label{tab:final}
+\small
+\begin{tabularx}{\textwidth}{Lccccc}
+\toprule
+Modelo & Seleção & Teste: acerto & Acerto & AUC & Vence a \\
+ & (13 janelas) & nas 300 & nas 100 & & persistência \\
+\midrule
+Floresta aleatória & 0,521 & 0,528 & 0,615 & 0,728 & 7 de 8 \\
+\textit{Gradient boosting} & 0,515 & 0,529 & 0,596 & 0,731 & 6 de 8 \\
+Regressão logística (\textit{baseline}) & 0,518 & 0,520 & 0,604 & 0,728 & 7 de 8 \\
+Árvore de decisão & 0,502 & 0,513 & 0,576 & 0,724 & 6 de 8 \\
+Persistência (referência) & 0,473 & 0,486 & 0,561 & 0,682 & $\cdot$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{teste_final_ciclos.png}
+\caption{Acerto nas 300 em cada ciclo do teste final.}
+\label{fig:final}
+\end{figure}
+
+A floresta acertou 0,528 nas 300, mais que o dobro do acaso e 4,2 pontos acima da persistência, vencendo-a em 7 dos
+8 ciclos. É o que a seleção prometia (0,521). Os quatro modelos continuam próximos entre si. A AUC de treino da
+floresta (0,799) fica 0,07 acima da de teste, a mesma distância vista na seleção: há algum sobreajuste, mas ele não
+piorou fora da amostra.
+
+Também medimos o ranking dos pontos estratégicos, onde instalar EDLs: o escore do PE é a média das armadilhas a até
+500 m (Tabela~\ref{tab:pe}).
+
+\begin{table}[!htb]
+\centering
+\caption{Ranking de pontos estratégicos no teste final.}
+\label{tab:pe}
+\small
+\begin{tabularx}{.85\textwidth}{Lccc}
+\toprule
+Ranking de PEs & Acerto nos 20 & Acerto nos 50 & AUC \\
+\midrule
+Floresta aleatória & 0,562 & 0,455 & 0,734 \\
+Regressão logística (\textit{baseline}) & 0,544 & 0,453 & 0,731 \\
+Persistência (referência) & 0,506 & 0,422 & 0,685 \\
+Alocação atual de EDLs (indicativa) & 0,206 & 0,205 & 0,463 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Ressalvas.} Os ciclos 50, 52, 54 e 56 já tinham sido olhados numa primeira rodada de 17 janelas, antes de a
+regra de escolha existir. A alocação atual de EDLs fica abaixo do acaso, mas a comparação é só indicativa: a
+maioria das datas de instalação é imputada e a própria EDL reduz os ovos ao redor. O teste realmente novo serão os
+próximos ciclos de 2026, se a GEVACZ enviar.
+
+% ------------------------------------------------------------------ 7
+\section{Arquitetura} \label{sec:arq}
+
+A arquitetura segue o caminho do dado. A leitura feita em campo entra por um coletor, passa pelo MQTT e só então
+chega ao banco e ao modelo; a API fica apenas entre o banco e o painel. Tudo sobe com um único \texttt{docker
+compose up}. A Tabela~\ref{tab:servicos} lista os serviços e a Figura~\ref{fig:arq} traz o diagrama.
+
+\begin{table}[!htb]
+\centering
+\caption{Serviços do Docker Compose.}
+\label{tab:servicos}
+\small
+\begin{tabularx}{\textwidth}{P{2.4cm}P{3.1cm}L}
+\toprule
+Serviço & Tecnologia & Papel \\
+\midrule
+Coletor & Python + paho-mqtt & Simula o sistema embarcado: reproduz leitura a leitura os ciclos reais e publica no
+tópico do distrito \\ \addlinespace
+Broker & Eclipse Mosquitto 2 & Fila entre a coleta e o modelo (QoS 1) \\ \addlinespace
+Assinante & Python + SQLAlchemy & Valida cada mensagem e grava sem duplicar (chave id, ano, ciclo) \\ \addlinespace
+Banco & PostgreSQL 16 & Leituras, cadastro, rankings e monitoramento; também guarda o MLflow e o Airflow \\ \addlinespace
+Orquestração & Airflow 3 & DAG \texttt{ovitrampa\us ciclo}: detecta ciclo fechado, gera o ranking das armadilhas e
+dos PEs, mede o acerto quando o rótulo chega. DAG \texttt{ovitrampa\us treino}: treina e registra. DAG
+\texttt{ovitrampa\us etl}, disparada à mão: refaz as tabelas limpas e o bootstrap a partir das planilhas brutas \\ \addlinespace
+Modelos & MLflow 3 & Registro do modelo; a versão em produção leva o alias \texttt{champion} \\ \addlinespace
+API & FastAPI & Só leitura, serve o painel \\ \addlinespace
+Painel & Streamlit & Lista, mapa por bairro, PEs, monitoramento e leituras chegando \\ \addlinespace
+Carga e treino & Python & Carga inicial do histórico e treino inicial do modelo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Dado pessoal.} As planilhas da GEVACZ têm nome e matrícula de agentes e endereço dos imóveis. Nada disso
+sai do volume local: o \textit{payload} MQTT não leva esses campos, a API não devolve coordenada de armadilha nem
+nome de PE, e o mapa do painel agrega por bairro, no centro de todas as armadilhas dele; bairro com menos de cinco
+armadilhas georreferenciadas fica só na tabela. No Airflow, só a pasta \path{data/processed} aceita escrita; as
+planilhas brutas e o código ficam só leitura. O repositório não contém dados.
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=.9\textheight]{arquitetura_vertical.png}
+\caption{Arquitetura da solução: o que roda dentro do Docker Compose e o que fica fora dele. O diagrama é de
+  16/11/2026; a DAG \texttt{ovitrampa\_etl}, que entrou em 01/12, roda no Airflow e não aparece nele.}
+\label{fig:arq}
+\end{figure}
+
+\subsection{Demonstração ponta a ponta}
+
+Com o Compose no ar, a carga inicial gravou o histórico até o ciclo 55 e o treino registrou
+\texttt{ovitrampa-risco/v1}. O coletor publicou os ciclos 56, 57, 58 e 59 pelo MQTT, 11.151 leituras, e a cada
+ciclo fechado a DAG gerou o ranking. Quando o rótulo chegou, a mesma DAG mediu o acerto (Tabela~\ref{tab:demo}).
+Esses ciclos fazem parte do teste final, já medido; aqui mostram o pipeline funcionando, não uma terceira medida.
+As Figuras~\ref{fig:airflow}, \ref{fig:mlflow} e \ref{fig:painelmon} são capturas dessa demonstração.
+
+\begin{table}[!htb]
+\centering
+\caption{Monitoramento gerado pelo pipeline na demonstração de 16/11/2026.}
+\label{tab:demo}
+\small
+\begin{tabularx}{.9\textwidth}{Lcccc}
+\toprule
+Ciclo do ranking & Acerto nas 300 & Acerto nas 100 & AUC & Armadilhas avaliadas \\
+\midrule
+54 & 0,487 & 0,620 & 0,707 & 2.088 \\
+55 & 0,497 & 0,580 & 0,711 & 2.116 \\
+56 & 0,563 & 0,570 & 0,748 & 2.056 \\
+57 & 0,583 & 0,660 & 0,756 & 2.262 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{tela_airflow.png}
+\caption{DAG \texttt{ovitrampa\_ciclo} no Airflow: verificar ciclo novo, gerar ranking, monitorar.}
+\label{fig:airflow}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{tela_mlflow.png}
+\caption{Modelo registrado no MLflow com o alias \texttt{champion}.}
+\label{fig:mlflow}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{tela_painel_monitoramento.png}
+\caption{Painel: acerto de cada ranking quando o rótulo chega e leituras chegando pelo MQTT (F e E são coletas não
+  realizadas).}
+\label{fig:painelmon}
+\end{figure}
+
+\subsection{Conferência de 01/12} \label{sec:conferencia}
+
+Em 01/12/2026 subimos o Compose de novo, já com o mapa por bairro e a DAG \texttt{ovitrampa\_etl}. A carga gravou
+141.364 leituras, o coletor publicou 11.151 pelo MQTT, a DAG gerou os rankings dos ciclos 54 a 59 com
+\texttt{ovitrampa-risco/v2} e o monitoramento repetiu exatamente os acertos de 16/11.
+
+Disparada à mão, a \texttt{ovitrampa\_etl} refez as tabelas a partir das planilhas brutas: 6 dos 7 arquivos saíram
+idênticos byte a byte aos originais; no restante, só \texttt{log\_ovos\_t} em \texttt{bootstrap.csv} difere, em no
+máximo 8,9e-16, arredondamento entre o Linux do container e o macOS. Contra o PostgreSQL, a rota do ranking não
+devolve coordenada, e a rota por bairro agrupou as 300 armadilhas do ciclo 59 em 62 bairros, 60 deles no mapa
+(Figura~\ref{fig:painelbairros}); PONTO DE PARADA e TORREAO ficam só na tabela.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{tela_painel_bairros.png}
+\caption{Painel com o mapa por bairro, ciclo 59, \texttt{ovitrampa-risco/v2} (01/12/2026). Cada círculo é um
+  bairro, no centro de todas as armadilhas dele.}
+\label{fig:painelbairros}
+\end{figure}
+
+% ------------------------------------------------------------------ 8
+\section{Pipeline de testes com GitHub Actions} \label{sec:testes}
+
+O repositório tem 38 testes automáticos, que rodam no GitHub Actions a cada \textit{push} no \texttt{main} e a cada
+\textit{pull request}. Desde que o \textit{workflow} entrou, em 18/11, todos os \textit{pull requests} foram
+mergeados com o \textit{check} verde. O código entrou no repositório em partes, uma por \textit{pull request}, e
+cada parte trouxe os seus testes.
+
+\subsection{Estrutura do workflow}
+
+{\footnotesize
+\begin{verbatim}
+name: testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.14"
+      # --locked falha se o uv.lock estiver desatualizado
+      # em relação ao pyproject
+      - run: uv sync --locked
+      - run: uv run pytest tests
+\end{verbatim}
+}
+
+\begin{itemize}
+\item \textbf{Gatilhos:} \textit{push} no \texttt{main} e todo \textit{pull request}. O \textit{check} aparece no
+  \textit{pull request} antes do \textit{merge}; o \texttt{main} não tem proteção de \textit{branch}, então a regra
+  de só mergear com o \textit{check} verde é do grupo.
+\item \textbf{Ambiente reproduzível:} as versões das ações são fixadas pelo número exato, o Python é o mesmo do
+  desenvolvimento (3.14) e o \texttt{uv sync -{}-locked} instala exatamente as versões do \texttt{uv.lock}; se
+  alguém mudar uma dependência sem atualizar o \textit{lock}, o \textit{check} falha.
+\item \textbf{Sem dados:} os testes usam dados sintéticos pequenos, montados no próprio teste. A base da GEVACZ não
+  vai para o repositório, então o CI nunca depende dela.
+\item \textbf{Tempo:} o \textit{job} inteiro roda em cerca de 25 segundos.
+\end{itemize}
+
+\subsection{O que os testes validam}
+
+São 23 funções de teste (Tabela~\ref{tab:testes}). Duas são parametrizadas, ou seja, rodam a mesma verificação
+sobre vários casos: a de IDs (9 casos) e a de coordenadas (8 casos). Por isso o total de casos é 38. Todos são
+testes de unidade: chamam uma função com uma entrada conhecida e conferem a saída. Por arquivo: ETL e bootstrap
+(\path{test_etl.py}): 24; protocolo de avaliação (\path{test_avaliacao.py}): 5; experimentos da etapa 5
+(\path{test_etapa5.py}): 5; teste final (\path{test_teste_final.py}): 1; etapa 6, pipeline
+(\path{test_pipeline.py}): 3.
+
+{\footnotesize
+\begin{longtable}{P{4.4cm}cP{8.3cm}}
+\caption{Funções de teste, número de casos e o que cada uma garante.} \label{tab:testes} \\
+\toprule
+Teste & Casos & O que garante \\
+\midrule
+\endfirsthead
+\toprule
+Teste & Casos & O que garante \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{l}{\textbf{ETL e bootstrap} (\texttt{test\_etl.py})} \\*
+\texttt{canon\us id} & 9 & IDs da planilha viram o ID do cadastro de 2026 (prefixos que mudaram, barra, espaço, dígito trocado) e linhas que não são armadilha viram vazio \\
+\texttt{parse\us coord} & 8 & coordenadas em formatos diferentes (vírgula, sem ponto decimal, grau, minuto e segundo) viram o mesmo número \\
+\texttt{parse\us coord\us invalido} & 1 & texto sem coordenada (S/I) vira ausente, nunca zero \\
+\texttt{parse\us pair\us celula\us unica\us e\us troca} & 1 & latitude e longitude na mesma célula ou trocadas de coluna \\
+\texttt{parse\us instalacao} & 1 & data de instalação da EDL em texto livre; só o mês fica marcado como imprecisa \\
+\texttt{corrigir\us ano\us so\us fora\us da\us virada} & 1 & o ano digitado errado é corrigido, mas a coleta legítima na virada do ano não \\
+\texttt{rotulo\us mira\us t\us mais\us 2\us e\us sem\us vazamento} & 1 & o alvo é a posição em t+2 e mudar o futuro não altera nenhuma variável do passado (sem vazamento) \\
+\texttt{instalacao\us primeira\us contagem\us e\us flag} & 1 & a EDL sem data entra na primeira contagem a até 500 m, com a marca de imprecisa, e o cenário alternativo a deixa inativa \\
+\texttt{inferencia\us mantem\us ultimos\us ciclos\us sem\us rotulo} & 1 & a base de inferência mantém os ciclos ainda sem rótulo, com as mesmas variáveis da base de treino \\
+\midrule
+\multicolumn{3}{l}{\textbf{Protocolo de avaliação} (\texttt{test\_avaliacao.py})} \\*
+\texttt{acerto\us topo} & 1 & a conta do acerto nas n primeiras, inclusive com empate \\
+\texttt{janela\us respeita\us lacuna\us do\us rotulo} & 1 & o treino de cada janela termina dois ciclos antes do teste \\
+\texttt{janelas\us de\us selecao\us param\us no\us ciclo\us 48} & 1 & são 13 janelas de seleção, de 24 a 48 \\
+\texttt{janela\us no\us teste\us final\us e\us recusada} & 1 & pedir uma janela dentro do teste final dá erro \\
+\texttt{sem\us teste\us final\us remove\us a\us particao\us e\us barra\us sobreposicao} & 1 & os experimentos não enxergam a partição de teste, e uma partição sobreposta dá erro \\
+\midrule
+\multicolumn{3}{l}{\textbf{Experimentos da etapa 5} (\texttt{test\_etapa5.py})} \\*
+\texttt{ablacao\us remove\us blocos\us de\us forma\us cumulativa} & 1 & a ablação cumulativa tira os blocos na ordem combinada \\
+\texttt{ablacao\us isolada\us tira\us um\us bloco\us por\us vez} & 1 & a ablação isolada tira um bloco de cada vez \\
+\texttt{pe\us agrega\us escore\us e\us fracao\us real\us das\us armadilhas\us no\us raio} & 1 & o escore do PE é a média das armadilhas a até 500 m, e PE sem armadilha fica sem escore \\
+\texttt{pe\us acerto\us nas\us primeiras\us usa\us corte\us relativo} & 1 & PE crítico é o quarto pior do ciclo, e o escore perfeito dá AUC 1 \\
+\texttt{clima\us acumula\us so\us ate\us a\us coleta} & 1 & a chuva acumulada para até a data da coleta (chuva posterior não entra) \\
+\midrule
+\multicolumn{3}{l}{\textbf{Teste final} (\texttt{test\_teste\_final.py})} \\*
+\texttt{teste\us final\us separa\us com\us lacuna} & 1 & o treino do teste final para no ciclo 48, o teste começa no 50, e partição sem lacuna dá erro \\
+\midrule
+\multicolumn{3}{l}{\textbf{Etapa 6: pipeline} (\texttt{test\_pipeline.py})} \\*
+\texttt{assinante\us recusa\us leitura\us malformada} & 1 & o assinante MQTT descarta campo extra e recusa mensagem sem contagem ou com tipo errado \\
+\texttt{ranking\us pe\us media\us das\us armadilhas\us no\us raio} & 1 & o ranking de PEs da produção usa a mesma regra do raio de 500 m dos experimentos \\
+\texttt{mapa\us por\us bairro\us nao\us expoe\us armadilha} & 1 & o mapa do painel mostra o centro do bairro, não a armadilha, e bairro com menos de 5 armadilhas fica fora do mapa \\
+\end{longtable}
+}
+
+\subsection{Que tipo de erro eles pegam}
+
+Os testes não conferem números de resultado; conferem as regras que, se quebradas, invalidariam os resultados sem
+dar erro:
+
+\begin{itemize}
+\item \textbf{Vazamento de informação do futuro.} O teste do rótulo muda os ciclos futuros de uma base sintética e
+  exige que nenhuma variável do passado mude. Os testes de janela exigem a lacuna de dois ciclos e recusam qualquer
+  janela que toque o teste final.
+\item \textbf{Erros silenciosos de limpeza.} Um ID mal reconciliado duplica a armadilha; uma coordenada mal lida a
+  joga no mar; uma coleta sem leitura tratada como zero a faz parecer limpa. Os 24 testes do ETL cobrem os formatos
+  reais encontrados nas planilhas.
+\item \textbf{Divergência entre experimento e produção.} O ranking de PEs da produção é testado com a mesma regra
+  do raio de 500 m dos experimentos.
+\item \textbf{Mensagens ruins e dado pessoal.} O assinante recusa mensagem malformada, e o mapa do painel não pode
+  devolver a posição de uma armadilha.
+\end{itemize}
+
+\subsection{O que o CI não cobre}
+
+O CI não sobe o Docker Compose nem roda as DAGs do Airflow; o pipeline completo foi conferido à mão em 16/11 e em
+01/12 (Seção~\ref{sec:conferencia}), quando as consultas da API também rodaram contra o PostgreSQL. No CI elas não
+rodam contra um banco, e o ETL não roda sobre a base real (ela não está no repositório). Um teste automático do
+Compose está entre os próximos passos.
+
+% ------------------------------------------------------------------ 9
+\section{Requisitos da disciplina} \label{sec:req}
+
+A Tabela~\ref{tab:requisitos} aponta onde cada requisito está.
+
+\begin{table}[!htb]
+\centering
+\caption{Requisitos da disciplina e onde cada um está no projeto.}
+\label{tab:requisitos}
+\small
+\begin{tabularx}{\textwidth}{P{5.6cm}L}
+\toprule
+Requisito & Onde está \\
+\midrule
+\textit{Bootstrap dataset}, coletor simulado, MQTT e persistência & \path{etl/bootstrap.py};
+\path{pipeline/coletor.py}, \path{assinante.py}; PostgreSQL (Seção~\ref{sec:arq}) \\ \addlinespace
+Pipeline em Airflow e notebook de EDA e preparação & DAGs \texttt{ovitrampa\us ciclo}, \texttt{ovitrampa\us treino}
+e \texttt{ovitrampa\us etl}; \path{notebooks/eda_preparacao.ipynb} (Seção~\ref{sec:eda}) \\ \addlinespace
+\textit{Baseline} com MLflow & Regressão logística, registrada no MLflow (Seção~\ref{sec:modelos}) \\ \addlinespace
+Três ou mais modelos com visualizações & Quatro modelos e a persistência; ROC, matrizes de confusão, acerto por
+janela, sobreajuste (\path{resultados/graficos}) \\ \addlinespace
+Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:tentativas}) \\ \addlinespace
+Validação cruzada e sobreajuste & 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
+Integração do modelo e inferência sobre dados novos & DAG \texttt{ovitrampa\us ciclo} lê o \texttt{champion} do
+MLflow e gera o ranking a cada ciclo fechado \\ \addlinespace
+Docker Compose num comando & \path{infra/docker-compose.yml} \\ \addlinespace
+\textit{Dashboard} com inferências e monitoramento & \path{painel/app.py}: lista, mapa por bairro, PEs, acerto por
+ciclo \\ \addlinespace
+Testes automatizados & 38 testes no GitHub Actions (Seção~\ref{sec:testes}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------ 10
+\section{Limites e próximos passos} \label{sec:limites}
+
+\begin{itemize}
+\item \textbf{O teste novo ainda não existe.} Os ciclos que ninguém viu serão os próximos de 2026. O monitoramento
+  do pipeline já mede o acerto de cada ranking quando o rótulo chega; com dados novos, ele vira o segundo teste.
+\item \textbf{Datas das EDLs.} A maioria é imputada. Com as datas reais, o efeito das EDLs e a comparação com a
+  alocação atual ficariam mensuráveis.
+\item \textbf{Capacidade de campo.} O número 300 é uma suposição; o painel permite mudar, mas o valor real deveria
+  vir da GEVACZ.
+\item \textbf{Um dado só.} Hoje o ETL e os experimentos leem CSV e a produção lê o PostgreSQL. O próximo passo é
+  centralizar no banco e guardar a planilha bruta num armazenamento de objetos local (MinIO), já que ela tem dado
+  pessoal.
+\item \textbf{Pipeline.} Monitorar a mudança da distribuição das variáveis por ciclo e testar o Compose no CI.
+\item \textbf{Índices.} Parear à mão as 17 áreas com nome diferente e mostrar o IPO, o IDO e o IMO da área no
+  painel, ao lado da lista.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem[GEVACZ 2026]{gevacz}
+GEVACZ, Prefeitura do Recife (2026). Planilhas de ovitrampas por distrito sanitário, 2024 a 2026, e material de
+treinamento de ovitrampas (cálculo de IPO e IDO).
+
+\bibitem[Cordeiro 2021]{cordeiro}
+Cordeiro, J. U. (2021). Dissertação de mestrado, Faculdade de Saúde Pública, Universidade de São Paulo.
+\url{teses.usp.br}, tde-23082021-155137 (uso do índice médio de ovos).
+
+\bibitem[Documentação 2026]{docs}
+Documentação do scikit-learn, MLflow, Apache Airflow, Eclipse Mosquitto, FastAPI e Streamlit.
+
+\bibitem[Grupo 4 2026]{repo}
+Grupo 4 (2026). Repositório do projeto: \url{github.com/lucasrosati/projetos6-grupo4}.
+
+\end{thebibliography}
+
+\end{document}
