@@ -272,7 +272,9 @@ A taxa de positivos fica perto de 25\% em todos os ciclos, por construção: o a
 duas consequências. O modelo não precisa prever a sazonalidade, que é comum à cidade inteira, e a métrica de acerto
 tem a mesma referência ao acaso em todo ciclo, perto de 0,24. A lacuna de dois ciclos existe porque o rótulo de $t$
 é medido em $t+2$: sem ela, o rótulo de uma linha de treino seria medido dentro do período de validação. Sortear
-linhas, como no \textit{k-fold} comum, vazaria o futuro.
+linhas, como no \textit{k-fold} comum, vazaria o futuro. O \textit{Leave-One-Out} tem o mesmo problema, já que é o
+\textit{k-fold} com uma linha por partição: cada linha seria prevista por um modelo treinado com ciclos posteriores
+a ela e com as outras armadilhas do mesmo ciclo. Por isso não foi usado.
 
 \subsection{Onde está o sinal}
 
@@ -444,6 +446,36 @@ uma janela para outra. Pela regra fixada antes, a floresta (0,521) foi para a pr
 \textit{baseline}. A árvore de decisão perde para a logística em 12 das 13 janelas e foi usada para explicar, não
 para prever. A Figura~\ref{fig:janelas} mostra que o ganho sobre a persistência é regular: as curvas andam juntas,
 e a da persistência fica abaixo em quase toda janela.
+
+\subsection{Os outros modelos da lista da disciplina} \label{sec:lista}
+
+A lista de modelos da disciplina traz ainda KNN, AdaBoost e MLP. Como camada adicional, os três foram medidos
+depois, nas mesmas 13 janelas, com as mesmas 18 variáveis e hiperparâmetros fixos, sem ajuste
+(\path{modelagem/modelos_disciplina.py}, experimento próprio no MLflow). Eles não entraram na lista congelada antes
+do teste final: não foram medidos nos ciclos 50 a 57 e não concorrem ao modelo de produção. A
+Tabela~\ref{tab:lista} tem as mesmas colunas da Tabela~\ref{tab:modelos}.
+
+\begin{table}[!htb]
+\centering
+\caption{KNN, AdaBoost e MLP nas 13 janelas de seleção (medição adicional, fora do teste final).}
+\label{tab:lista}
+\small
+\begin{tabularx}{\textwidth}{Lcccc}
+\toprule
+Modelo & Acerto nas 300 & Vence a & AUC & Treino menos \\
+ & (média $\pm$ desvio) & persistência & & teste (AUC) \\
+\midrule
+MLP (uma camada de 32 neurônios) & 0,516 $\pm$ 0,041 & 12 de 13 & 0,729 & $+$0,010 \\
+AdaBoost (200 estimadores) & 0,514 $\pm$ 0,046 & 12 de 13 & 0,731 & $+$0,002 \\
+KNN (50 vizinhos) & 0,505 $\pm$ 0,040 & 11 de 13 & 0,715 & $+$0,035 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+O quadro não muda. MLP e AdaBoost ficam na mesma faixa da logística e da floresta, e nenhum dos três supera a
+floresta: contra ela, o MLP vence em 6 das 13 janelas, o AdaBoost em 4 e o KNN em 3. O KNN é o mais fraco e o que
+mais se distancia entre treino e teste. Com cinco famílias de modelo diferentes chegando ao mesmo patamar, o limite
+está no sinal disponível nas variáveis, não na escolha do algoritmo.
 
 \subsection{Quanto vem de uma regra simples}
 
@@ -897,7 +929,7 @@ Requisito & Onde está \\
 Pipeline em Airflow e notebook de EDA e preparação & DAGs \texttt{ovitrampa\us ciclo}, \texttt{ovitrampa\us treino}
 e \texttt{ovitrampa\us etl}; \path{notebooks/eda_preparacao.ipynb} (Seção~\ref{sec:eda}) \\ \addlinespace
 \textit{Baseline} com MLflow & Regressão logística, registrada no MLflow (Seção~\ref{sec:modelos}) \\ \addlinespace
-Três ou mais modelos com visualizações & Quatro modelos e a persistência; ROC, matrizes de confusão, acerto por
+Três ou mais modelos com visualizações & Quatro modelos e a persistência, mais KNN, AdaBoost e MLP como medição adicional (Seção~\ref{sec:lista}); ROC, matrizes de confusão, acerto por
 janela, sobreajuste (\path{resultados/graficos}) \\ \addlinespace
 Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:tentativas}) \\ \addlinespace
 Validação cruzada e sobreajuste & 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
