@@ -306,7 +306,7 @@ boosting}, que trata ausente nativamente. A Figura~\ref{fig:corr} mostra os bloc
 
 Quatro pares passam de 0,8 em módulo: \texttt{pct\_t} e \texttt{log\_ovos\_t} (0,98); \texttt{pct\_media4} e
 \texttt{pct\_max4} (0,87); \texttt{viz\_pct\_media} e \texttt{viz\_frac\_alerta} (0,80); \texttt{edl\_dist\_m} e
-\texttt{edl\_n500} ($-0{,}85$). São pares esperados (o percentil é uma transformação da contagem; a média e o
+\texttt{edl\_n500} ($-$0,85). São pares esperados (o percentil é uma transformação da contagem; a média e o
 máximo de quatro ciclos andam juntos; mais EDLs perto significa menor distância até a mais próxima). A redundância
 não atrapalha a floresta, mas pesa na leitura dos coeficientes da logística, e foi um dos motivos para medir o
 valor de cada bloco por ablação, e não pelo coeficiente.
@@ -422,10 +422,10 @@ a medida de sobreajuste.
 Modelo & Acerto nas 300 & Vence a & AUC & Treino menos \\
  & (média $\pm$ desvio) & persistência & & teste (AUC) \\
 \midrule
-Floresta aleatória & 0,521 $\pm$ 0,047 & 12 de 13 & 0,734 & $+0{,}064$ \\
-Regressão logística (\textit{baseline}) & 0,518 $\pm$ 0,040 & 12 de 13 & 0,733 & $-0{,}003$ \\
-\textit{Gradient boosting} & 0,515 $\pm$ 0,048 & 12 de 13 & 0,733 & $+0{,}039$ \\
-Árvore de decisão & 0,502 $\pm$ 0,040 & 9 de 13 & 0,727 & $+0{,}009$ \\
+Floresta aleatória & 0,521 $\pm$ 0,047 & 12 de 13 & 0,734 & $+$0,064 \\
+Regressão logística (\textit{baseline}) & 0,518 $\pm$ 0,040 & 12 de 13 & 0,733 & $-$0,003 \\
+\textit{Gradient boosting} & 0,515 $\pm$ 0,048 & 12 de 13 & 0,733 & $+$0,039 \\
+Árvore de decisão & 0,502 $\pm$ 0,040 & 9 de 13 & 0,727 & $+$0,009 \\
 Persistência (referência) & 0,473 $\pm$ 0,038 & $\cdot$ & 0,682 & 0,000 \\
 \bottomrule
 \end{tabularx}
@@ -469,26 +469,26 @@ completo (Tabela~\ref{tab:ablacao}).
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 Configuração & diferença & janelas piores & diferença & janelas piores \\
 \midrule
-Sem vizinhança & $-0{,}001$ & 7 de 13 & $-0{,}004$ & 8 de 13 \\
-Sem vizinhança, EDL & 0,000 & 5 de 13 & $-0{,}004$ & 7 de 13 \\
-Sem vizinhança, EDL, operação & $-0{,}001$ & 5 de 13 & $-0{,}005$ & 9 de 13 \\
-Só histórico próprio e tempo & $-0{,}001$ & 6 de 13 & $-0{,}004$ & 9 de 13 \\
-Sem EDL (isolado) & $+0{,}001$ & 2 de 13 & 0,000 & 6 de 13 \\
-Sem operação (isolado) & 0,000 & 5 de 13 & $-0{,}006$ & 11 de 13 \\
-Sem espaço (isolado) & $+0{,}002$ & 3 de 13 & $-0{,}002$ & 7 de 13 \\
+Sem vizinhança & $-$0,001 & 7 de 13 & $-$0,004 & 8 de 13 \\
+Sem vizinhança, EDL & 0,000 & 5 de 13 & $-$0,004 & 7 de 13 \\
+Sem vizinhança, EDL, operação & $-$0,001 & 5 de 13 & $-$0,005 & 9 de 13 \\
+Só histórico próprio e tempo & $-$0,001 & 6 de 13 & $-$0,004 & 9 de 13 \\
+Sem EDL (isolado) & $+$0,001 & 2 de 13 & 0,000 & 6 de 13 \\
+Sem operação (isolado) & 0,000 & 5 de 13 & $-$0,006 & 11 de 13 \\
+Sem espaço (isolado) & $+$0,002 & 3 de 13 & $-$0,002 & 7 de 13 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 A maior perda com uma retirada é de 0,56 ponto no acerto nas 300. Vizinhança, EDL, operação e espaço quase não
 acrescentam ao histórico próprio, como a Figura~\ref{fig:auc} antecipava. Nas armadilhas de histórico curto (129
-linhas no teste), a vizinhança sobe a AUC da floresta em 0,011, mas o intervalo de 95\% vai de $-0{,}006$ a 0,028 e
+linhas no teste), a vizinhança sobe a AUC da floresta em 0,011, mas o intervalo de 95\% vai de $-$0,006 a 0,028 e
 inclui zero. Mantivemos os blocos porque não atrapalham.
 
-\subsection{Outras tentativas}
+\subsection{Outras tentativas} \label{sec:tentativas}
 
 \begin{itemize}
-\item \textbf{Chuva e temperatura} acumuladas até a coleta: diferença média de $-0{,}0008$ no acerto nas 300 da
+\item \textbf{Chuva e temperatura} acumuladas até a coleta: diferença média de $-$0,0008 no acerto nas 300 da
   floresta. Esperado: o clima é comum ao ciclo e o alvo é relativo ao ciclo.
 \item \textbf{Raio da vizinhança} de 250 m e de 1.000 m em vez de 500 m: sem diferença.
 \item \textbf{Cenários de data das EDLs} (primeira contagem, início do programa, PE sem data inativo): sem
@@ -642,7 +642,7 @@ próximos ciclos de 2026, se a GEVACZ enviar.
 
 A arquitetura segue o caminho do dado. A leitura feita em campo entra por um coletor, passa pelo MQTT e só então
 chega ao banco e ao modelo; a API fica apenas entre o banco e o painel. Tudo sobe com um único \texttt{docker
-compose up}. A Tabela~\ref{tab:servicos} lista os serviços e a Figura~\ref{fig:arq} traz o diagrama completo.
+compose up}. A Tabela~\ref{tab:servicos} lista os serviços e a Figura~\ref{fig:arq} traz o diagrama.
 
 \begin{table}[!htb]
 \centering
@@ -678,7 +678,8 @@ planilhas brutas e o código ficam só leitura. O repositório não contém dado
 \begin{figure}[p]
 \centering
 \includegraphics[height=.9\textheight]{arquitetura_vertical.png}
-\caption{Arquitetura completa: o que roda dentro do Docker Compose e o que fica fora dele.}
+\caption{Arquitetura da solução: o que roda dentro do Docker Compose e o que fica fora dele. O diagrama é de
+  16/11/2026; a DAG \texttt{ovitrampa\_etl}, que entrou em 01/12, roda no Airflow e não aparece nele.}
 \label{fig:arq}
 \end{figure}
 
@@ -898,7 +899,7 @@ e \texttt{ovitrampa\us etl}; \path{notebooks/eda_preparacao.ipynb} (Seção~\ref
 \textit{Baseline} com MLflow & Regressão logística, registrada no MLflow (Seção~\ref{sec:modelos}) \\ \addlinespace
 Três ou mais modelos com visualizações & Quatro modelos e a persistência; ROC, matrizes de confusão, acerto por
 janela, sobreajuste (\path{resultados/graficos}) \\ \addlinespace
-Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:modelos}) \\ \addlinespace
+Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:tentativas}) \\ \addlinespace
 Validação cruzada e sobreajuste & 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
 Integração do modelo e inferência sobre dados novos & DAG \texttt{ovitrampa\us ciclo} lê o \texttt{champion} do
 MLflow e gera o ranking a cada ciclo fechado \\ \addlinespace
