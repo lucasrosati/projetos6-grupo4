@@ -60,6 +60,7 @@ uv run python etl/bootstrap.py    # -> data/processed/bootstrap.csv (18 variáve
 | O que faz | Comando |
 |---|---|
 | Etapas 3 e 4: 4 modelos e persistência em 13 janelas temporais | `uv run python modelagem/avaliacao.py` |
+| KNN, AdaBoost e MLP nas mesmas 13 janelas (camada adicional, fora do teste final e da produção) | `uv run python modelagem/modelos_disciplina.py` |
 | Ablação cumulativa e isolada | `uv run python modelagem/ablacao.py` e `... ablacao.py isolada` |
 | Ranking de Pontos Estratégicos | `uv run python modelagem/pe.py` |
 | Raio da vizinhança (250, 500 e 1.000 m) | `uv run python modelagem/vizinhanca.py` |

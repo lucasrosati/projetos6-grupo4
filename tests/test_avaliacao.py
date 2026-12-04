@@ -35,3 +35,10 @@ def test_sem_teste_final_remove_a_particao_e_barra_sobreposicao():
     invadindo = pd.DataFrame({"t": [40, 48], "particao": ["treino", "teste"]})
     with pytest.raises(ValueError, match="invade"):
         A.sem_teste_final(invadindo)
+
+
+def test_modelos_da_disciplina_ficam_fora_da_lista_congelada():
+    import modelos_disciplina as M
+    assert set(M.fabricas_disciplina()) == {"knn", "adaboost", "mlp"}
+    assert not set(M.fabricas_disciplina()) & set(A.fabricas())
+    assert set(A.fabricas()) == {"persistencia", "logistica", "arvore", "floresta", "gradient_boosting"}
