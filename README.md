@@ -1,14 +1,25 @@
-# Priorização de ovitrampas no Recife
+# OviRadar: onde agir primeiro contra o *Aedes* no Recife
 
-Grupo 4 · Projetos 6 · CESAR School · Ciência da Computação · 2026
+Priorização de ovitrampas no Recife · Grupo 4 · Projetos 6 · CESAR School · Ciência da Computação · 2026
+
+Site do projeto: <https://sites.google.com/view/projetos-6-grupo-4/in%C3%ADcio>
 
 O projeto responde à pergunta **"onde agir primeiro?"** no combate ao *Aedes aegypti* no Recife. A partir do histórico
 de contagem de ovos das ovitrampas da GEVACZ (Prefeitura do Recife), o modelo prevê quais armadilhas vão estar entre
 as 25% com mais ovos daqui a dois ciclos (cerca de um mês). O ranking das armadilhas vira um ranking dos Pontos
 Estratégicos onde se instalam as Estações Disseminadoras de Larvicida (EDLs).
 
-**Equipe:** Letícia Lopes, Lucas Rosati, Vinícius Beltrão, Ícaro Sampaio, Kaique Alves, Maria Fernanda Ordonho e
-Gustavo Carneiro.
+## Equipe
+
+| Nome | GitHub |
+|---|---|
+| Gustavo Carneiro | |
+| Ícaro Sampaio | |
+| Kaique Alves | [@Kaiquegb](https://github.com/Kaiquegb) |
+| Letícia Lopes | [@leticialopesm](https://github.com/leticialopesm) |
+| Lucas Rosati | [@lucasrosati](https://github.com/lucasrosati) |
+| Maria Fernanda Ordonho | [@nandaord](https://github.com/nandaord) |
+| Vinícius Beltrão | [@vinigbeltrao](https://github.com/vinigbeltrao) |
 
 ## Resultado
 
