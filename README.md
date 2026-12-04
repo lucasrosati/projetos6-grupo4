@@ -60,6 +60,7 @@ uv run python etl/bootstrap.py    # -> data/processed/bootstrap.csv (18 variáve
 | O que faz | Comando |
 |---|---|
 | Etapas 3 e 4: 4 modelos e persistência em 13 janelas temporais | `uv run python modelagem/avaliacao.py` |
+| Baseline (regressão logística) em experimento próprio do MLflow, `baseline-logistica` | `uv run python modelagem/baseline.py` |
 | KNN, AdaBoost e MLP nas mesmas 13 janelas (camada adicional, fora do teste final e da produção) | `uv run python modelagem/modelos_disciplina.py` |
 | Ablação cumulativa e isolada | `uv run python modelagem/ablacao.py` e `... ablacao.py isolada` |
 | Ranking de Pontos Estratégicos | `uv run python modelagem/pe.py` |
@@ -77,13 +78,19 @@ Não apague esse arquivo.
 ## Etapa 6: pipeline completo com Docker
 
 Coletor → MQTT (Mosquitto) → assinante → PostgreSQL → Airflow (com o modelo `champion` do MLflow) → FastAPI →
-Streamlit. Precisa do ETL rodado antes e de cerca de 6 GB de memória para o Docker.
+Streamlit. Precisa de cerca de 6 GB de memória para o Docker.
+
+Um único comando sobe tudo a partir de um clone limpo:
 
 ```bash
-cp infra/.env.example infra/.env        # troque a senha
-docker compose -f infra/docker-compose.yml up -d --build
-docker compose -f infra/docker-compose.yml down       # para desligar
+./subir.sh "caminho/do/arquivo da GEVACZ.rar"
 ```
+
+O script extrai os dados em `data/raw/gevacz/`, roda o ETL, cria `infra/.env` a partir de `infra/.env.example` e
+executa `docker compose -f infra/docker-compose.yml up -d --build`. Cada passo é pulado se já estiver feito, então
+nas próximas vezes basta `./subir.sh`. O `.rar` entra como argumento porque os dados não ficam no repositório.
+Requer uv, Docker e `bsdtar` (já vem no macOS; no Linux, pacote `libarchive-tools`). Para desligar:
+`docker compose -f infra/docker-compose.yml down`.
 
 Painel em <http://127.0.0.1:8501>, Airflow em <http://127.0.0.1:8081>, MLflow em <http://127.0.0.1:5001> e API em
 <http://127.0.0.1:8000/docs>.
