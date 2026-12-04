@@ -489,7 +489,7 @@ Tabela~\ref{tab:lista} tem as mesmas colunas da Tabela~\ref{tab:modelos}.
 Modelo & Acerto nas 300 & Vence a & AUC & Treino menos \\
  & (média $\pm$ desvio) & persistência & & teste (AUC) \\
 \midrule
-MLP (uma camada de 32 neurônios) & 0,516 $\pm$ 0,041 & 12 de 13 & 0,729 & $+$0,010 \\
+MLP (32 neurônios) & 0,516 $\pm$ 0,041 & 12 de 13 & 0,729 & $+$0,010 \\
 AdaBoost (200 estimadores) & 0,514 $\pm$ 0,046 & 12 de 13 & 0,731 & $+$0,002 \\
 KNN (50 vizinhos) & 0,505 $\pm$ 0,040 & 11 de 13 & 0,715 & $+$0,035 \\
 \bottomrule
@@ -805,21 +805,21 @@ Ciclo do ranking & Acerto nas 300 & Acerto nas 100 & AUC & Armadilhas avaliadas 
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{tela_airflow.png}
+\includegraphics[width=.78\textwidth]{tela_airflow.png}
 \caption{DAG \texttt{ovitrampa\_ciclo} no Airflow: verificar ciclo novo, gerar ranking, monitorar.}
 \label{fig:airflow}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{tela_mlflow.png}
+\includegraphics[width=.78\textwidth]{tela_mlflow.png}
 \caption{Modelo registrado no MLflow com o alias \texttt{champion}.}
 \label{fig:mlflow}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{tela_painel_monitoramento.png}
+\includegraphics[width=.9\textwidth]{tela_painel_monitoramento.png}
 \caption{Painel: acerto de cada ranking quando o rótulo chega e leituras chegando pelo MQTT (F e E são coletas não
   realizadas).}
 \label{fig:painelmon}
@@ -839,13 +839,14 @@ devolve coordenada, e a rota por bairro agrupou as 300 armadilhas do ciclo 59 em
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{tela_painel_bairros.png}
+\includegraphics[width=.85\textwidth]{tela_painel_bairros.png}
 \caption{Painel com o mapa por bairro, ciclo 59, \texttt{ovitrampa-risco/v2} (01/12/2026). Cada círculo é um
   bairro, no centro de todas as armadilhas dele.}
 \label{fig:painelbairros}
 \end{figure}
 
 % ------------------------------------------------------------------ 8
+\clearpage % a Figura do painel sai antes; a listagem do workflow não é partida por ela
 \section{Pipeline de testes com GitHub Actions} \label{sec:testes}
 
 O repositório tem 38 testes automáticos, que rodam no GitHub Actions a cada \textit{push} no \texttt{main} e a cada
@@ -974,6 +975,7 @@ rodam contra um banco, e o ETL não roda sobre a base real (ela não está no re
 Compose está entre os próximos passos.
 
 % ------------------------------------------------------------------ 9
+\clearpage % a tabela de requisitos fica junto da seção, sem cair no meio da lista da Seção 10
 \section{Requisitos da disciplina} \label{sec:req}
 
 A Tabela~\ref{tab:requisitos} aponta onde cada requisito está.
