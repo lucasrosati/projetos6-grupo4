@@ -471,6 +471,54 @@ uma janela para outra. Pela regra fixada antes, a floresta (0,521) foi para a pr
 para prever. A Figura~\ref{fig:janelas} mostra que o ganho sobre a persistência é regular: as curvas andam juntas,
 e a da persistência fica abaixo em quase toda janela.
 
+\subsection{Matriz de confusão, curva ROC e sobreajuste} \label{sec:graficos}
+
+As três figuras a seguir saem de \path{modelagem/graficos.py}. As duas primeiras usam o \textit{holdout}: modelo
+ajustado no treino e medido nos seis ciclos de validação (42 a 47), 12.415 linhas, das quais 3.075 ficaram acima do
+percentil 75.
+
+\begin{figure}[!htb]
+\centering
+% a figura original tem os cinco painéis numa linha; aqui vai em duas (3 + 2) para os números ficarem legíveis
+\includegraphics[width=\textwidth,trim=0 20bp 492bp 40bp,clip]{matrizes_confusao_validacao.png}\\[4pt]
+\includegraphics[width=.667\textwidth,trim=732bp 20bp 0 40bp,clip]{matrizes_confusao_validacao.png}
+\caption{Matriz de confusão de cada modelo na validação, com a regra de decisão do projeto: marcar as 300
+  armadilhas de maior escore em cada ciclo.}
+\label{fig:matrizes}
+\end{figure}
+
+A matriz de confusão (Figura~\ref{fig:matrizes}) não usa o corte de 0,5 na probabilidade, e sim a regra que vai
+para o campo: em cada ciclo, as 300 de maior escore são marcadas. São 1.800 marcadas em seis ciclos, para todos os
+modelos. A floresta acerta 951 delas (0,528) e erra 849; a persistência acerta 845 (0,469). A diferença são 106
+visitas que deixam de ir a uma armadilha fora do grupo crítico. A outra leitura é o que fica de fora: 2.124 das
+3.075 críticas não são marcadas pela floresta. Isso é limite da regra, não do modelo: com 1.800 marcadas, nem uma
+lista perfeita alcançaria mais que 59\% das críticas.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.6\textwidth]{roc_validacao.png}
+\caption{Curva ROC na validação.}
+\label{fig:roc}
+\end{figure}
+
+A curva ROC (Figura~\ref{fig:roc}) mostra a ordenação da lista inteira, sem depender do 300. As curvas da árvore,
+da logística, do \textit{gradient boosting} e da floresta ficam sobrepostas (AUC de 0,725 a 0,729), e a da
+persistência fica abaixo delas em toda a extensão (0,679). É a mesma conclusão da Tabela~\ref{tab:modelos} vista
+de outro ângulo: os modelos ganham da referência e empatam entre si.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.85\textwidth]{sobreajuste_auc_treino_teste.png}
+\caption{AUC no treino e no teste de cada modelo, média das 13 janelas de seleção.}
+\label{fig:sobreajuste}
+\end{figure}
+
+A Figura~\ref{fig:sobreajuste} compara a AUC no treino com a AUC no teste. A floresta é a que mais se afasta
+($+$0,064), seguida do \textit{gradient boosting} ($+$0,039); a logística e a árvore ficam quase sem distância.
+Há sobreajuste na floresta, mas ele não custa desempenho: a AUC de teste dela é igual ou maior que a dos modelos
+que não sobreajustam. Nenhum modelo mostra subajuste em relação aos outros, já que todos ficam na mesma faixa de AUC de
+teste; o que limita o resultado é o sinal das variáveis.
+
 \subsection{Os outros modelos da lista da disciplina} \label{sec:lista}
 
 A lista de modelos da disciplina traz ainda KNN, AdaBoost e MLP. Como camada adicional, os três foram medidos
@@ -805,14 +853,14 @@ Ciclo do ranking & Acerto nas 300 & Acerto nas 100 & AUC & Armadilhas avaliadas 
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=.78\textwidth]{tela_airflow.png}
+\includegraphics[width=.95\textwidth]{tela_airflow.png}
 \caption{DAG \texttt{ovitrampa\_ciclo} no Airflow: verificar ciclo novo, gerar ranking, monitorar.}
 \label{fig:airflow}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=.78\textwidth]{tela_mlflow.png}
+\includegraphics[width=.95\textwidth]{tela_mlflow.png}
 \caption{Modelo registrado no MLflow com o alias \texttt{champion}.}
 \label{fig:mlflow}
 \end{figure}
@@ -996,7 +1044,7 @@ Pipeline em Airflow e notebook de EDA e preparação & DAGs \texttt{ovitrampa\us
 e \texttt{ovitrampa\us etl}; \path{notebooks/eda_preparacao.ipynb} (Seção~\ref{sec:eda}) \\ \addlinespace
 \textit{Baseline} com MLflow & Regressão logística, em experimento próprio do MLflow (\texttt{baseline-logistica}, \path{modelagem/baseline.py}) e na comparação (Seção~\ref{sec:modelos}) \\ \addlinespace
 Três ou mais modelos com visualizações & Quatro modelos e a persistência, mais KNN, AdaBoost e MLP como medição adicional (Seção~\ref{sec:lista}); ROC, matrizes de confusão, acerto por
-janela, sobreajuste (\path{resultados/graficos}) \\ \addlinespace
+janela, sobreajuste (Seção~\ref{sec:graficos}) \\ \addlinespace
 Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:optuna}) \\ \addlinespace
 Validação cruzada e sobreajuste & \textit{Holdout} no tempo (treino, validação e teste); 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
 Integração do modelo e inferência sobre dados novos & DAG \texttt{ovitrampa\us ciclo} lê o \texttt{champion} do
