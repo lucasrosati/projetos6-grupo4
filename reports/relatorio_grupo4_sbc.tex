@@ -928,14 +928,14 @@ Requisito & Onde está \\
 \path{pipeline/coletor.py}, \path{assinante.py}; PostgreSQL (Seção~\ref{sec:arq}) \\ \addlinespace
 Pipeline em Airflow e notebook de EDA e preparação & DAGs \texttt{ovitrampa\us ciclo}, \texttt{ovitrampa\us treino}
 e \texttt{ovitrampa\us etl}; \path{notebooks/eda_preparacao.ipynb} (Seção~\ref{sec:eda}) \\ \addlinespace
-\textit{Baseline} com MLflow & Regressão logística, registrada no MLflow (Seção~\ref{sec:modelos}) \\ \addlinespace
+\textit{Baseline} com MLflow & Regressão logística, em experimento próprio do MLflow (\texttt{baseline-logistica}, \path{modelagem/baseline.py}) e na comparação (Seção~\ref{sec:modelos}) \\ \addlinespace
 Três ou mais modelos com visualizações & Quatro modelos e a persistência, mais KNN, AdaBoost e MLP como medição adicional (Seção~\ref{sec:lista}); ROC, matrizes de confusão, acerto por
 janela, sobreajuste (\path{resultados/graficos}) \\ \addlinespace
 Otimização de hiperparâmetros & Optuna com validação aninhada (Seção~\ref{sec:tentativas}) \\ \addlinespace
 Validação cruzada e sobreajuste & 13 janelas no tempo com lacuna; AUC de treino contra teste \\ \addlinespace
 Integração do modelo e inferência sobre dados novos & DAG \texttt{ovitrampa\us ciclo} lê o \texttt{champion} do
 MLflow e gera o ranking a cada ciclo fechado \\ \addlinespace
-Docker Compose num comando & \path{infra/docker-compose.yml} \\ \addlinespace
+Docker Compose num comando & \path{subir.sh} na raiz: extrai os dados, roda o ETL, cria o \path{infra/.env} e sobe o \path{infra/docker-compose.yml} \\ \addlinespace
 \textit{Dashboard} com inferências e monitoramento & \path{painel/app.py}: lista, mapa por bairro, PEs, acerto por
 ciclo \\ \addlinespace
 Testes automatizados & 38 testes no GitHub Actions (Seção~\ref{sec:testes}) \\
