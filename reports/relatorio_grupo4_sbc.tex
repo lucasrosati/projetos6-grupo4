@@ -81,7 +81,7 @@ Três decisões de desenho atravessam o projeto:
 Com 152.515 coletas de 2024 a 2026, comparamos quatro modelos e uma referência simples em 13 janelas temporais e
 medimos o escolhido uma única vez num teste final de oito ciclos. A solução roda num único Docker Compose: um
 coletor simulado publica as leituras por MQTT, o Airflow gera o ranking a cada ciclo fechado, o MLflow guarda o
-modelo em produção e um painel mostra a lista, o mapa por bairro e o acerto de cada ranking. O código tem 38 testes
+modelo em produção e um painel mostra a lista, o mapa por bairro e o acerto de cada ranking. O código tem 39 testes
 automáticos que rodam no GitHub Actions em todo \textit{pull request}.
 
 O relatório segue o caminho do dado: a análise exploratória e a preparação (Seção~\ref{sec:eda}), a formulação e o
@@ -187,7 +187,7 @@ pequena.
 \subsection{O que o ETL corrigiu}
 
 Antes de modelar, o ETL corrigiu os problemas da Tabela~\ref{tab:etl}. Cada correção tem contagem própria. As
-funções que fazem essas correções são as mais testadas do projeto (Seção~\ref{sec:testes}): 24 dos 38 testes
+funções que fazem essas correções são as mais testadas do projeto (Seção~\ref{sec:testes}): 24 dos 39 testes
 automáticos são do ETL.
 
 \begin{table}[!htb]
@@ -849,7 +849,7 @@ devolve coordenada, e a rota por bairro agrupou as 300 armadilhas do ciclo 59 em
 \clearpage % a Figura do painel sai antes; a listagem do workflow não é partida por ela
 \section{Pipeline de testes com GitHub Actions} \label{sec:testes}
 
-O repositório tem 38 testes automáticos, que rodam no GitHub Actions a cada \textit{push} no \texttt{main} e a cada
+O repositório tem 39 testes automáticos, que rodam no GitHub Actions a cada \textit{push} no \texttt{main} e a cada
 \textit{pull request}. Desde que o \textit{workflow} entrou, em 18/11, todos os \textit{pull requests} foram
 mergeados com o \textit{check} verde. O código entrou no repositório em partes, uma por \textit{pull request}, e
 cada parte trouxe os seus testes.
@@ -894,10 +894,10 @@ jobs:
 
 \subsection{O que os testes validam}
 
-São 23 funções de teste (Tabela~\ref{tab:testes}). Duas são parametrizadas, ou seja, rodam a mesma verificação
-sobre vários casos: a de IDs (9 casos) e a de coordenadas (8 casos). Por isso o total de casos é 38. Todos são
+São 24 funções de teste (Tabela~\ref{tab:testes}). Duas são parametrizadas, ou seja, rodam a mesma verificação
+sobre vários casos: a de IDs (9 casos) e a de coordenadas (8 casos). Por isso o total de casos é 39. Todos são
 testes de unidade: chamam uma função com uma entrada conhecida e conferem a saída. Por arquivo: ETL e bootstrap
-(\path{test_etl.py}): 24; protocolo de avaliação (\path{test_avaliacao.py}): 5; experimentos da etapa 5
+(\path{test_etl.py}): 24; protocolo de avaliação (\path{test_avaliacao.py}): 6; experimentos da etapa 5
 (\path{test_etapa5.py}): 5; teste final (\path{test_teste_final.py}): 1; etapa 6, pipeline
 (\path{test_pipeline.py}): 3.
 
@@ -931,6 +931,7 @@ Teste & Casos & O que garante \\
 \texttt{janelas\us de\us selecao\us param\us no\us ciclo\us 48} & 1 & são 13 janelas de seleção, de 24 a 48 \\
 \texttt{janela\us no\us teste\us final\us e\us recusada} & 1 & pedir uma janela dentro do teste final dá erro \\
 \texttt{sem\us teste\us final\us remove\us a\us particao\us e\us barra\us sobreposicao} & 1 & os experimentos não enxergam a partição de teste, e uma partição sobreposta dá erro \\
+\texttt{modelos\us da\us disciplina\us ficam\us fora\us da\us lista\us congelada} & 1 & KNN, AdaBoost e MLP não entram na lista de modelos congelada antes do teste final \\
 \midrule
 \multicolumn{3}{l}{\textbf{Experimentos da etapa 5} (\texttt{test\_etapa5.py})} \\*
 \texttt{ablacao\us remove\us blocos\us de\us forma\us cumulativa} & 1 & a ablação cumulativa tira os blocos na ordem combinada \\
@@ -1003,7 +1004,7 @@ MLflow e gera o ranking a cada ciclo fechado \\ \addlinespace
 Docker Compose num comando & \path{subir.sh} na raiz: extrai os dados, roda o ETL, cria o \path{infra/.env} e sobe o \path{infra/docker-compose.yml} \\ \addlinespace
 \textit{Dashboard} com inferências e monitoramento & \path{painel/app.py}: lista, mapa por bairro, PEs, acerto por
 ciclo \\ \addlinespace
-Testes automatizados & 38 testes no GitHub Actions (Seção~\ref{sec:testes}) \\
+Testes automatizados & 39 testes no GitHub Actions (Seção~\ref{sec:testes}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
