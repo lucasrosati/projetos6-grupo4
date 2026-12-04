@@ -9,7 +9,7 @@ import requests
 import streamlit as st
 
 API = os.environ.get("API_URL", "http://localhost:8000")
-st.set_page_config(page_title="Onde agir primeiro · Ovitrampas Recife", layout="wide")
+st.set_page_config(page_title="OviRadar · Onde agir primeiro", layout="wide")
 
 
 def get(caminho, **params):
@@ -17,7 +17,7 @@ def get(caminho, **params):
     return r.json() if r.ok else []
 
 
-st.title("Onde agir primeiro")
+st.title("OviRadar: onde agir primeiro")
 st.caption("Previsão das armadilhas que estarão entre as 25% piores daqui a dois ciclos (t+2). Grupo 4 · Projetos 6")
 
 ciclos = pd.DataFrame(get("/ciclos"))
