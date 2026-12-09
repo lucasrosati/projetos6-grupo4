@@ -22,7 +22,7 @@ if [ -d "$MARCA" ]; then
 else
   rar="${1:-}"
   if [ ! -f "$rar" ]; then
-    echo "erro: $RAW está vazio. Baixe o .rar da GEVACZ no Drive do grupo e rode: ./subir.sh caminho/do/arquivo.rar" >&2
+    echo "erro: $RAW está vazio. Peça o .rar da GEVACZ (README, seção Para avaliar) e rode: ./subir.sh caminho/do/arquivo.rar" >&2
     exit 1
   fi
   tmp="$(mktemp -d)"

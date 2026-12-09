@@ -38,6 +38,49 @@ A floresta tem AUC de 0,728 e fica acima da persistência em 7 dos 8 ciclos. Uma
 escore da floresta (`modelagem/arvore_explicativa.py`) mostra que o sinal principal é a média do percentil da
 armadilha nos últimos 4 ciclos.
 
+## Para avaliar
+
+Roteiro para rodar o projeto do zero e abrir o painel. Foi conferido no macOS; no Linux muda só a instalação do
+`bsdtar`.
+
+**1. Peça os dados.** As planilhas da GEVACZ (Prefeitura do Recife) não estão no repositório porque têm nome e
+matrícula de agentes e endereços de imóveis. Peça o arquivo `INFORMAÇÕES - GEVACZ(2).rar` (cerca de 5 MB) a Lucas
+Rosati ([@lucasrosati](https://github.com/lucasrosati)) ou a qualquer pessoa da tabela [Equipe](#equipe), pelo canal
+da disciplina. O arquivo é enviado de forma privada: não peça nem compartilhe os dados em issue, PR ou link público.
+Use-o só para avaliar o projeto e apague-o depois.
+
+**2. Instale as ferramentas.**
+
+- Git e [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`); o uv baixa o
+  Python 3.14 sozinho.
+- Docker com pelo menos **6 GB de memória** para os containers. No Docker Desktop: Settings > Resources > Memory.
+  Com menos, o Airflow cai por falta de memória (código 137).
+- `bsdtar`, que abre o `.rar`: já vem no macOS; no Linux, pacote `libarchive-tools`.
+
+**3. Suba tudo com um comando.** Com o Docker aberto:
+
+```bash
+git clone https://github.com/lucasrosati/projetos6-grupo4.git
+cd projetos6-grupo4
+./subir.sh "caminho/para/INFORMAÇÕES - GEVACZ(2).rar"
+```
+
+O script extrai as planilhas em `data/raw/gevacz/`, roda o ETL, cria `infra/.env` e sobe o Docker Compose. Na
+primeira vez o ETL e o build das imagens levam vários minutos.
+
+**4. Abra o painel** em <http://127.0.0.1:8501>. Depois que o Compose sobe, o Airflow ainda faz a carga inicial e o
+treino; se o painel abrir sem ranking, espere alguns minutos e recarregue. Também ficam no ar o Airflow
+(<http://127.0.0.1:8081>), o MLflow com o modelo de produção `ovitrampa-risco@champion` (<http://127.0.0.1:5001>) e
+a API (<http://127.0.0.1:8000/docs>).
+
+**5. Desligue** com `docker compose -f infra/docker-compose.yml down`.
+
+**Sem os dados**, dá para rodar os testes (`uv sync` e `uv run pytest tests -q`); eles não leem `data/`. O relatório
+completo está em [`reports/relatorio_grupo4_sbc.pdf`](reports/relatorio_grupo4_sbc.pdf), e as métricas por janela
+estão nos CSVs de `resultados/`. O MLflow do Docker guarda só o modelo de produção. Para ver a comparação de
+modelos no MLflow, rode `uv run python modelagem/avaliacao.py` depois do ETL e abra
+`uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+
 ## Preparar o ambiente
 
 Requer Python 3.14 e [uv](https://docs.astral.sh/uv/).
@@ -48,7 +91,7 @@ uv run pytest tests -q
 ```
 
 Os dados da GEVACZ **não** ficam no repositório: as planilhas têm nome e matrícula de agentes e endereços de imóveis.
-Baixe o `.rar` do Drive do grupo e extraia o conteúdo em `data/raw/gevacz/`. Depois rode o ETL:
+Baixe o `.rar` do Drive do grupo (quem é de fora do grupo: ver [Para avaliar](#para-avaliar)) e extraia o conteúdo em `data/raw/gevacz/`. Depois rode o ETL:
 
 ```bash
 uv run python etl/consolida.py    # planilhas -> data/processed/{painel,ovitrampas,edl}.csv
